@@ -62,7 +62,7 @@ export function MagnitudeChart({
       aria-label="Seismic charts"
       className="flex h-full flex-col justify-between rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
     >
-      <div>
+      <div className="flex flex-1 flex-col">
         <div className="flex min-h-[2.5rem] flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
@@ -97,7 +97,7 @@ export function MagnitudeChart({
           </div>
         </div>
 
-        <div className="mt-4 h-[352px] w-full min-w-0">
+        <div className="mt-4 min-h-[340px] w-full flex-1 min-w-0">
           {totalEvents === 0 ? (
             <div className="flex h-full items-center justify-center rounded border border-dashed border-zinc-800 text-xs text-zinc-500">
               No events in current filter window

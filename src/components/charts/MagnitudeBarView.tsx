@@ -3,6 +3,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -67,7 +68,8 @@ export function MagnitudeBarView({
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={buckets}
-        margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+        barCategoryGap="18%"
+        margin={{ top: 18, right: 8, left: -18, bottom: 0 }}
       >
         <defs>
           {Object.entries(SEVERITY_THEME).map(([key, theme]) => (
@@ -80,7 +82,7 @@ export function MagnitudeBarView({
               y2="1"
             >
               <stop offset="0%" stopColor={theme.hex} stopOpacity={0.95} />
-              <stop offset="100%" stopColor={theme.hex} stopOpacity={0.45} />
+              <stop offset="100%" stopColor={theme.hex} stopOpacity={0.62} />
             </linearGradient>
           ))}
         </defs>
@@ -112,6 +114,13 @@ export function MagnitudeBarView({
           animationDuration={420}
           animationEasing="ease-out"
         >
+          <LabelList
+            dataKey="count"
+            position="top"
+            fill="#a1a1aa"
+            fontSize={11}
+            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          />
           {buckets.map((bucket) => (
             <Cell
               key={bucket.range}

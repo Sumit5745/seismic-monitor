@@ -1,4 +1,4 @@
-import { CHART_COLORS, SEVERITY_THEME } from '../../config/theme';
+import { SEVERITY_THEME } from '../../config/theme';
 import { classifySeverity } from '../../lib/anomalies';
 import { formatMagnitude } from '../../lib/format';
 import type { RegionSummary } from '../../types/earthquake';
@@ -18,14 +18,14 @@ export function RegionBars({
 
   if (regions.length === 0) {
     return (
-      <div className="mt-2.5 flex h-24 items-center justify-center text-xs text-zinc-500">
+      <div className="mt-3 flex h-24 items-center justify-center text-xs text-zinc-500">
         No regions match current filters
       </div>
     );
   }
 
   return (
-    <div className="mt-2.5 space-y-1">
+    <div className="mt-3 space-y-1.5">
       {regions.map((item) => {
         const isSelected =
           normalizedQuery.length > 0 &&
@@ -47,9 +47,16 @@ export function RegionBars({
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-medium text-zinc-200 group-hover:text-white">
-                  {item.region}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-xs font-medium text-zinc-200 group-hover:text-white">
+                    {item.region}
+                  </span>
+                  {item.unusualCount > 0 && (
+                    <span className="shrink-0 rounded border border-orange-500/35 bg-orange-500/10 px-1 py-0.2 text-[10px] font-medium text-orange-300">
+                      {item.unusualCount} flagged
+                    </span>
+                  )}
+                </div>
                 <span className="font-mono-num shrink-0 text-[11px] text-zinc-400">
                   {item.count} ({item.sharePct.toFixed(0)}%) ·{' '}
                   <span className={severityTheme.textClass}>
@@ -57,15 +64,12 @@ export function RegionBars({
                   </span>
                 </span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-zinc-800/90">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${Math.max(4, item.sharePct)}%`,
-                    backgroundColor:
-                      item.unusualCount > 0
-                        ? CHART_COLORS.unusualBar
-                        : severityTheme.hex,
+                    backgroundColor: severityTheme.hex,
                   }}
                 />
               </div>
