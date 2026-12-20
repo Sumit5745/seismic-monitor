@@ -27,6 +27,20 @@ function projectLonLat(lon: number, lat: number): { x: number; y: number } {
   };
 }
 
+function findPeakEventId(events: EarthquakeEvent[]): string | null {
+  let peakId: string | null = null;
+  let peakMag = -Infinity;
+
+  for (const item of events) {
+    if (item.magnitude !== null && item.magnitude > peakMag) {
+      peakMag = item.magnitude;
+      peakId = item.id;
+    }
+  }
+
+  return peakId;
+}
+
 export function RegionList({
   events,
   regions,
@@ -38,20 +52,7 @@ export function RegionList({
   const [hoveredEvent, setHoveredEvent] = useState<EarthquakeEvent | null>(null);
   const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
   const normalizedQuery = activeRegionQuery.trim().toLowerCase();
-
-  const peakEventId = events.reduce<string | null>((bestId, curr) => {
-    if (curr.magnitude === null) {
-      return bestId;
-    }
-    if (!bestId) {
-      return curr.id;
-    }
-    const bestEvent = events.find((item) => item.id === bestId);
-    if (!bestEvent || bestEvent.magnitude === null || curr.magnitude > bestEvent.magnitude) {
-      return curr.id;
-    }
-    return bestId;
-  }, null);
+  const peakEventId = findPeakEventId(events);
 
   return (
     <section
@@ -94,6 +95,7 @@ export function RegionList({
               const color = SEVERITY_THEME[severity].hex;
               const mag = event.magnitude ?? 1;
               const radius = Math.max(1.6, Math.min(6.2, mag * 0.95));
+              const label = `M${formatMagnitude(event.magnitude)} ${event.place}`;
 
               return (
                 <g key={event.id}>
@@ -120,23 +122,32 @@ export function RegionList({
                       className="pointer-events-none"
                     />
                   )}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isHovered ? radius + 1.2 : radius}
-                    fill={color}
-                    fillOpacity={isUnusual || isHovered ? 0.95 : 0.6}
-                    stroke={isHovered ? '#ffffff' : isUnusual ? '#f4f4f5' : 'none'}
-                    strokeWidth={isHovered ? 0.85 : isUnusual ? 0.5 : 0}
-                    className="cursor-pointer transition-all duration-150"
+                  <a
+                    href={`#event-${event.id}`}
+                    aria-label={label}
+                    className="cursor-pointer focus:outline-none"
                     onMouseEnter={() => setHoveredEvent(event)}
                     onMouseLeave={() => setHoveredEvent(null)}
-                    onClick={() => onSelectEvent(event.id)}
+                    onFocus={() => setHoveredEvent(event)}
+                    onBlur={() => setHoveredEvent(null)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectEvent(event.id);
+                    }}
                   >
-                    <title>
-                      {`M${formatMagnitude(event.magnitude)} · ${event.place}`}
-                    </title>
-                  </circle>
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={isHovered ? radius + 1.2 : radius}
+                      fill={color}
+                      fillOpacity={isUnusual || isHovered ? 0.95 : 0.6}
+                      stroke={isHovered ? '#ffffff' : isUnusual ? '#f4f4f5' : 'none'}
+                      strokeWidth={isHovered ? 0.85 : isUnusual ? 0.5 : 0}
+                      className="transition-all duration-150"
+                    >
+                      <title>{label}</title>
+                    </circle>
+                  </a>
                 </g>
               );
             })}
@@ -179,6 +190,7 @@ export function RegionList({
                 <button
                   key={item.region}
                   type="button"
+                  aria-label={`Filter by ${item.region}, ${item.count} events, max magnitude ${formatMagnitude(item.maxMagnitude)}`}
                   onClick={() => onSelectRegion(isSelected ? '' : item.region)}
                   className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-md border px-2 py-1 text-left transition-all duration-150 ${
                     isSelected

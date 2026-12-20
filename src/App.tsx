@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActionCards } from './components/ActionCards';
 import { AlertBanner } from './components/AlertBanner';
 import { DashboardSkeleton } from './components/DashboardSkeleton';
@@ -75,34 +75,50 @@ export function App() {
     [filteredEvents, anomalyAnalysis.anomalyMap],
   );
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     resetParams();
     setFocusState({ eventId: null, trigger: 0 });
-  };
+  }, [resetParams]);
 
-  const handleSelectRegion = (region: string) => {
-    setFilters((prev) => ({ ...prev, regionQuery: region }));
-  };
+  const handleSelectRegion = useCallback(
+    (region: string) => {
+      setFilters((prev) => ({ ...prev, regionQuery: region }));
+    },
+    [setFilters],
+  );
 
-  const handleSelectAnomalyFilter = (anomalyFilter: AnomalyFilter) => {
-    setFilters((prev) => ({ ...prev, anomalyFilter }));
-  };
+  const handleSelectAnomalyFilter = useCallback(
+    (anomalyFilter: AnomalyFilter) => {
+      setFilters((prev) => ({ ...prev, anomalyFilter }));
+    },
+    [setFilters],
+  );
 
-  const handleFocusFromBanner = (eventId: string) => {
-    setFilters({ minMagnitude: 0, regionQuery: '', anomalyFilter: 'any' });
+  const handleFocusFromBanner = useCallback(
+    (eventId: string) => {
+      setFilters({ minMagnitude: 0, regionQuery: '', anomalyFilter: 'any' });
+      setFocusState((prev) => ({ eventId, trigger: prev.trigger + 1 }));
+    },
+    [setFilters],
+  );
+
+  const handleFocusFromMap = useCallback((eventId: string) => {
     setFocusState((prev) => ({ eventId, trigger: prev.trigger + 1 }));
-  };
+  }, []);
 
-  const handleFocusFromMap = (eventId: string) => {
-    setFocusState((prev) => ({ eventId, trigger: prev.trigger + 1 }));
-  };
-
-  const handleSelectTableRow = (eventId: string | null) => {
+  const handleSelectTableRow = useCallback((eventId: string | null) => {
     setFocusState((prev) => ({ eventId, trigger: prev.trigger }));
-  };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-sky-500 focus:bg-zinc-950 focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium focus:text-zinc-100"
+      >
+        Skip to main content
+      </a>
+
       <HeaderBar
         lastUpdated={lastUpdated}
         source={source}
@@ -111,7 +127,10 @@ export function App() {
         onRefresh={refresh}
       />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6"
+      >
         <ErrorBoundary>
           {error && events.length > 0 && (
             <StaleFeedNotice error={error} onRetry={refresh} />

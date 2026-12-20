@@ -1,4 +1,6 @@
 import { Radio, RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { FEED_CONFIG } from '../lib/constants';
 import { formatClockTime, formatTimeAgo } from '../lib/format';
 
 interface HeaderBarProps {
@@ -16,6 +18,19 @@ export function HeaderBar({
   isRefreshing,
   onRefresh,
 }: HeaderBarProps) {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, FEED_CONFIG.clockTickMs);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const isAgeStale =
+    lastUpdated !== null && nowMs - lastUpdated > FEED_CONFIG.staleThresholdMs;
+  const showStale = isStale || isAgeStale;
+
   return (
     <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -41,19 +56,19 @@ export function HeaderBar({
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isStale ? 'bg-amber-400' : 'bg-emerald-400'
+                  showStale ? 'bg-amber-400' : 'bg-emerald-400'
                 }`}
                 aria-hidden="true"
               />
               <span className="font-mono-num text-[11px] text-zinc-300">
-                {formatClockTime(lastUpdated)} ({formatTimeAgo(lastUpdated)})
+                {formatClockTime(lastUpdated)} ({formatTimeAgo(lastUpdated, nowMs)})
               </span>
               {source === 'cache' && (
                 <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 uppercase">
                   Cached
                 </span>
               )}
-              {isStale && (
+              {showStale && (
                 <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 uppercase">
                   Stale
                 </span>

@@ -19,6 +19,7 @@
     /* Linting & Strictness */
     "strict": true,
     "noImplicitAny": true,
+    "noImplicitReturns": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

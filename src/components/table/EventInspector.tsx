@@ -20,8 +20,7 @@ export function EventInspector({ event, onClose }: EventInspectorProps) {
   }, [onClose]);
 
   return (
-    <div
-      role="region"
+    <section
       aria-label="Selected earthquake details"
       className="animate-fade-in flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/70 px-4 py-3 text-xs"
     >
@@ -57,6 +56,6 @@ export function EventInspector({ event, onClose }: EventInspectorProps) {
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </section>
   );
 }

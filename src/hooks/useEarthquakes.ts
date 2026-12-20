@@ -51,10 +51,10 @@ export function useEarthquakes(): UseEarthquakesResult {
   );
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const activeControllerRef = useRef<AbortController | null>(null);
   const hasDataRef = useRef<boolean>(feed.lastUpdated !== null);
+  const lastUpdatedRef = useRef<number | null>(feed.lastUpdated);
 
   const executeFetch = useCallback(async (bypassCache: boolean) => {
     activeControllerRef.current?.abort();
@@ -70,6 +70,7 @@ export function useEarthquakes(): UseEarthquakesResult {
         return;
       }
       hasDataRef.current = true;
+      lastUpdatedRef.current = result.fetchedAt;
       setFeed({
         events: result.events,
         generatedAt: result.generatedAt,
@@ -77,7 +78,6 @@ export function useEarthquakes(): UseEarthquakesResult {
         source: result.source,
       });
       setError(null);
-      setNowMs(Date.now());
     } catch (err: unknown) {
       if (err instanceof EarthquakeApiError && err.code === 'ABORTED') {
         return;
@@ -96,25 +96,74 @@ export function useEarthquakes(): UseEarthquakesResult {
   }, []);
 
   useEffect(() => {
-    const initialKickoff = window.setTimeout(() => {
-      void executeFetch(false);
-    }, 0);
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
 
-    const pollId = window.setInterval(() => {
+    fetchEarthquakes({ signal: controller.signal, bypassCache: false })
+      .then((result) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        hasDataRef.current = true;
+        lastUpdatedRef.current = result.fetchedAt;
+        setFeed({
+          events: result.events,
+          generatedAt: result.generatedAt,
+          lastUpdated: result.fetchedAt,
+          source: result.source,
+        });
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof EarthquakeApiError && err.code === 'ABORTED') {
+          return;
+        }
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to fetch live USGS earthquake feed';
+        setError(message);
+      })
+      .finally(() => {
+        if (activeControllerRef.current === controller) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      });
+
+    const triggerPoll = () => {
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
       if (hasDataRef.current) {
         setIsRefreshing(true);
       }
       void executeFetch(true);
-    }, FEED_CONFIG.pollIntervalMs);
+    };
 
-    const clockId = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, FEED_CONFIG.clockTickMs);
+    const pollId = window.setInterval(triggerPoll, FEED_CONFIG.pollIntervalMs);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      const ageMs =
+        lastUpdatedRef.current !== null
+          ? Date.now() - lastUpdatedRef.current
+          : Infinity;
+      if (ageMs >= FEED_CONFIG.cacheFreshMs) {
+        if (hasDataRef.current) {
+          setIsRefreshing(true);
+        }
+        void executeFetch(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      window.clearTimeout(initialKickoff);
       window.clearInterval(pollId);
-      window.clearInterval(clockId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       activeControllerRef.current?.abort();
     };
   }, [executeFetch]);
@@ -128,9 +177,7 @@ export function useEarthquakes(): UseEarthquakesResult {
     void executeFetch(true);
   }, [executeFetch]);
 
-  const isStale =
-    feed.lastUpdated !== null &&
-    (nowMs - feed.lastUpdated > FEED_CONFIG.staleThresholdMs || error !== null);
+  const isStale = feed.lastUpdated !== null && error !== null;
 
   return {
     events: feed.events,

@@ -64,9 +64,8 @@ export function Filters({
           />
         </div>
 
-        <div
+        <fieldset
           className="inline-flex h-8 items-center rounded-md border border-zinc-800 bg-[#09090b] p-0.5"
-          role="group"
           aria-label="Minimum magnitude"
         >
           {MAG_PRESETS.map((preset) => {
@@ -88,7 +87,7 @@ export function Filters({
               </button>
             );
           })}
-        </div>
+        </fieldset>
 
         <select
           aria-label="Filter by anomaly type"

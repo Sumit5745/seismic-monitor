@@ -36,7 +36,7 @@ describe('useEarthquakes', () => {
     vi.restoreAllMocks();
   });
 
-  it('loads live feed on mount and supports manual refresh with stale fallback on failure', async () => {
+  it('loads live feed on mount and preserves cached data with stale state on failed refresh', async () => {
     const fetchSpy = vi
       .spyOn(usgsApi, 'fetchEarthquakes')
       .mockResolvedValueOnce({
@@ -53,7 +53,7 @@ describe('useEarthquakes', () => {
     expect(result.current.isLoading).toBe(true);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1);
+      await Promise.resolve();
     });
 
     expect(result.current.isLoading).toBe(false);
