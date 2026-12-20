@@ -57,6 +57,7 @@ describe('format helpers', () => {
     expect(extractRegion('11 km WNW of Cobb, CA')).toBe('California');
     expect(extractRegion('49 km NW of Ninilchik, Alaska')).toBe('Alaska');
     expect(extractRegion('82 km SE of Sarangani, Philippines')).toBe('Philippines');
+    expect(extractRegion('15 km SE of Tijuana, MX')).toBe('Mexico');
     expect(extractRegion('South Sandwich Islands region')).toBe(
       'South Sandwich Islands region',
     );
@@ -107,13 +108,14 @@ describe('detectAnomalies', () => {
     });
   });
 
-  it('detects spatial-temporal clusters of 4+ events within 50 km and 6h', () => {
+  it('detects spatial-temporal clusters of 5+ events with M2.5+ peak within 50 km and 6h', () => {
     const t0 = 1_700_000_000_000;
     const swarm = [
-      makeEvent({ id: 's1', latitude: 38.80, longitude: -122.80, time: t0 }),
-      makeEvent({ id: 's2', latitude: 38.82, longitude: -122.81, time: t0 - 30 * 60_000 }),
-      makeEvent({ id: 's3', latitude: 38.84, longitude: -122.79, time: t0 - 60 * 60_000 }),
-      makeEvent({ id: 's4', latitude: 38.81, longitude: -122.83, time: t0 - 90 * 60_000 }),
+      makeEvent({ id: 's1', magnitude: 2.8, latitude: 38.80, longitude: -122.80, time: t0 }),
+      makeEvent({ id: 's2', magnitude: 2.1, latitude: 38.82, longitude: -122.81, time: t0 - 30 * 60_000 }),
+      makeEvent({ id: 's3', magnitude: 1.9, latitude: 38.84, longitude: -122.79, time: t0 - 60 * 60_000 }),
+      makeEvent({ id: 's4', magnitude: 2.4, latitude: 38.81, longitude: -122.83, time: t0 - 90 * 60_000 }),
+      makeEvent({ id: 's5', magnitude: 1.8, latitude: 38.83, longitude: -122.82, time: t0 - 110 * 60_000 }),
     ];
     const distant = makeEvent({
       id: 'far',
@@ -126,10 +128,26 @@ describe('detectAnomalies', () => {
     const result = detectAnomalies([...swarm, distant]);
 
     expect(result.clusters).toHaveLength(1);
-    expect(result.clusters[0]?.count).toBe(4);
-    expect(result.reasonCounts.cluster).toBe(4);
+    expect(result.clusters[0]?.count).toBe(5);
+    expect(result.reasonCounts.cluster).toBe(5);
     expect(result.anomalyMap['s1']).toContain('cluster');
     expect(result.anomalyMap['far']).toBeUndefined();
+  });
+
+  it('ignores routine sub-M2.5 micro-quake swarms', () => {
+    const t0 = 1_700_000_000_000;
+    const microSwarm = Array.from({ length: 6 }, (_, idx) =>
+      makeEvent({
+        id: `micro-${idx}`,
+        magnitude: 1.4,
+        latitude: 38.8 + idx * 0.005,
+        longitude: -122.8,
+        time: t0 - idx * 15 * 60_000,
+      }),
+    );
+
+    const result = detectAnomalies(microSwarm);
+    expect(result.clusters).toHaveLength(0);
   });
 
   it('does not group events spaced more than 6 hours apart into a cluster', () => {
@@ -148,15 +166,16 @@ describe('detectAnomalies', () => {
   it('clusters swarms crossing the +/-180 antimeridian via grid wrap-around', () => {
     const t0 = 1_700_000_000_000;
     const crossDateline = [
-      makeEvent({ id: 'dl1', latitude: -20.0, longitude: 179.92, region: 'Fiji', time: t0 }),
-      makeEvent({ id: 'dl2', latitude: -20.05, longitude: -179.93, region: 'Fiji', time: t0 - 10 * 60_000 }),
-      makeEvent({ id: 'dl3', latitude: -19.98, longitude: 179.95, region: 'Fiji', time: t0 - 20 * 60_000 }),
-      makeEvent({ id: 'dl4', latitude: -20.02, longitude: -179.96, region: 'Fiji', time: t0 - 30 * 60_000 }),
+      makeEvent({ id: 'dl1', magnitude: 3.1, latitude: -20.0, longitude: 179.92, region: 'Fiji', time: t0 }),
+      makeEvent({ id: 'dl2', magnitude: 2.3, latitude: -20.05, longitude: -179.93, region: 'Fiji', time: t0 - 10 * 60_000 }),
+      makeEvent({ id: 'dl3', magnitude: 2.0, latitude: -19.98, longitude: 179.95, region: 'Fiji', time: t0 - 20 * 60_000 }),
+      makeEvent({ id: 'dl4', magnitude: 2.4, latitude: -20.02, longitude: -179.96, region: 'Fiji', time: t0 - 30 * 60_000 }),
+      makeEvent({ id: 'dl5', magnitude: 2.1, latitude: -20.01, longitude: 179.94, region: 'Fiji', time: t0 - 40 * 60_000 }),
     ];
 
     const result = detectAnomalies(crossDateline);
     expect(result.clusters).toHaveLength(1);
-    expect(result.clusters[0]?.count).toBe(4);
+    expect(result.clusters[0]?.count).toBe(5);
   });
 
   it('computes accurate great-circle distance', () => {

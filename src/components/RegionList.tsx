@@ -44,50 +44,61 @@ export function RegionList({
 
   return (
     <section
-      aria-label="Regional breakdown"
-      className="flex h-full flex-col justify-between rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
+      aria-label="Global seismic map and regional breakdown"
+      className="overflow-hidden rounded-lg border border-zinc-800/90 bg-[#111114]"
     >
-      <div>
-        <div className="flex min-h-[2.5rem] items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-              Global Seismic Map & Regions
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Live epicenters on Natural Earth projection · click a region to filter
-            </p>
-          </div>
-          <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <EpicenterMap
+            events={events}
+            anomalyMap={anomalyMap}
+            preset={mapPreset}
+            onPresetChange={setMapPreset}
+            onSelectEvent={onSelectEvent}
+          />
         </div>
 
-        <EpicenterMap
-          events={events}
-          anomalyMap={anomalyMap}
-          preset={mapPreset}
-          onPresetChange={setMapPreset}
-          onSelectEvent={onSelectEvent}
-        />
+        <div className="flex flex-col justify-between border-t border-zinc-800/80 p-4 lg:col-span-4 lg:border-t-0 lg:border-l">
+          <div>
+            <div className="flex items-start justify-between gap-2 border-b border-zinc-800/80 pb-3">
+              <div>
+                <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+                  Active Seismic Zones
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  Click a region to filter feed & charts
+                </p>
+              </div>
+              <Globe2
+                className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500"
+                aria-hidden="true"
+              />
+            </div>
 
-        <RegionBars
-          regions={topRegions}
-          activeRegionQuery={activeRegionQuery}
-          onSelectRegion={onSelectRegion}
-        />
-      </div>
+            <div className="mt-3">
+              <RegionBars
+                regions={topRegions}
+                activeRegionQuery={activeRegionQuery}
+                onSelectRegion={onSelectRegion}
+              />
+            </div>
+          </div>
 
-      <div className="mt-3 flex min-h-[24px] items-center justify-between border-t border-zinc-800/80 pt-2.5 text-[11px] text-zinc-500">
-        <span>
-          Top {topRegions.length} of {regions.length} active regions
-        </span>
-        {hasRegionFilter && (
-          <button
-            type="button"
-            onClick={() => onSelectRegion('')}
-            className="cursor-pointer font-medium text-sky-400 hover:text-sky-300"
-          >
-            Clear region filter
-          </button>
-        )}
+          <div className="mt-3 flex items-center justify-between border-t border-zinc-800/80 pt-2.5 text-[11px] text-zinc-500">
+            <span>
+              Top {topRegions.length} of {regions.length} regions
+            </span>
+            {hasRegionFilter && (
+              <button
+                type="button"
+                onClick={() => onSelectRegion('')}
+                className="cursor-pointer font-medium text-sky-400 hover:text-sky-300"
+              >
+                Clear filter
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

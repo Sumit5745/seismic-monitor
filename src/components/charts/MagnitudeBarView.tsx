@@ -68,8 +68,8 @@ export function MagnitudeBarView({
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={buckets}
-        barCategoryGap="18%"
-        margin={{ top: 18, right: 8, left: -18, bottom: 0 }}
+        barCategoryGap="20%"
+        margin={{ top: 22, right: 8, left: -18, bottom: 0 }}
       >
         <defs>
           {Object.entries(SEVERITY_THEME).map(([key, theme]) => (
@@ -100,6 +100,7 @@ export function MagnitudeBarView({
         />
         <YAxis
           allowDecimals={false}
+          domain={[0, (dataMax: number) => Math.max(4, Math.ceil(dataMax * 1.18))]}
           tick={{ fill: CHART_COLORS.axisTick, fontSize: 11 }}
           axisLine={false}
           tickLine={false}
@@ -117,6 +118,7 @@ export function MagnitudeBarView({
           <LabelList
             dataKey="count"
             position="top"
+            offset={6}
             fill="#a1a1aa"
             fontSize={11}
             fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"

@@ -1,5 +1,31 @@
 import { US_STATE_ABBREVIATIONS } from '../constants';
 
+const REGION_DISPLAY_NAMES =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['en'], { type: 'region' })
+    : null;
+
+function resolveRegionCode(token: string): string {
+  const upper = token.toUpperCase();
+  const stateName = US_STATE_ABBREVIATIONS[upper];
+  if (stateName) {
+    return stateName;
+  }
+
+  if (/^[A-Z]{2}$/.test(upper) && REGION_DISPLAY_NAMES) {
+    try {
+      const resolved = REGION_DISPLAY_NAMES.of(upper);
+      if (resolved && resolved !== upper) {
+        return resolved;
+      }
+    } catch {
+      // Fallback to raw token if not a valid ISO 3166-1 alpha-2 code
+    }
+  }
+
+  return token;
+}
+
 export function extractRegion(place: string): string {
   const trimmed = place.trim();
   if (!trimmed) {
@@ -9,7 +35,7 @@ export function extractRegion(place: string): string {
   const commaIndex = trimmed.lastIndexOf(',');
   if (commaIndex !== -1 && commaIndex < trimmed.length - 1) {
     const suffix = trimmed.slice(commaIndex + 1).trim();
-    return US_STATE_ABBREVIATIONS[suffix.toUpperCase()] ?? suffix;
+    return resolveRegionCode(suffix);
   }
 
   const ofMatch = /\bof\s+(.+)$/i.exec(trimmed);

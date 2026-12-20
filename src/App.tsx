@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ActionCards } from './components/alerts/ActionCards';
 import { AlertBanner } from './components/AlertBanner';
+import { ActivityChart } from './components/charts/ActivityChart';
 import { EventTable } from './components/EventTable';
 import { DashboardSkeleton } from './components/feedback/DashboardSkeleton';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
@@ -168,23 +169,27 @@ export function App() {
                 onFocusEvent={handleFocusFromBanner}
               />
 
+              <RegionList
+                events={filteredEvents}
+                regions={regions}
+                anomalyMap={anomalyAnalysis.anomalyMap}
+                activeRegionQuery={filters.regionQuery}
+                onSelectRegion={handleSelectRegion}
+                onSelectEvent={handleFocusFromMap}
+              />
+
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-6">
                   <MagnitudeChart
                     events={filteredEvents}
                     buckets={magnitudeBuckets}
-                    timeline={hourlyTimeline}
-                    anomalyMap={anomalyAnalysis.anomalyMap}
-                    onSelectEvent={handleFocusFromMap}
                   />
                 </div>
                 <div className="lg:col-span-6">
-                  <RegionList
+                  <ActivityChart
                     events={filteredEvents}
-                    regions={regions}
+                    timeline={hourlyTimeline}
                     anomalyMap={anomalyAnalysis.anomalyMap}
-                    activeRegionQuery={filters.regionQuery}
-                    onSelectRegion={handleSelectRegion}
                     onSelectEvent={handleFocusFromMap}
                   />
                 </div>

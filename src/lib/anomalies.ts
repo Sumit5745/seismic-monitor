@@ -233,7 +233,15 @@ function findSpatialClusters(events: EarthquakeEvent[]): {
         primaryRegion = member.region;
       }
       eventIds.push(member.id);
-      clusteredIds.add(member.id);
+    }
+
+    // Filter out sub-M2.5 background micro-swarm noise (e.g. routine geothermal activity)
+    if (maxMagnitude < ANOMALY_THRESHOLDS.clusterMinMaxMagnitude) {
+      continue;
+    }
+
+    for (const id of eventIds) {
+      clusteredIds.add(id);
     }
 
     const anchorId = eventIds[0] ?? String(i);

@@ -66,13 +66,13 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
     ├── layout/HeaderBar          status indicator, clock, manual refresh
     ├── feedback/                 DashboardSkeleton, ErrorBoundary, FeedNotice
     ├── alerts/ActionCards        guidance checklist per alert level
-    ├── charts/                   MagnitudeBarView, TimelineChartView, DepthScatterView
-    ├── region/                   EpicenterMap (Natural Earth SVG), RegionBars
+    ├── charts/                   MagnitudeBarView, ActivityChart, TimelineChartView, DepthScatterView
+    ├── region/                   EpicenterMap (Natural Earth + zoom + HUD), RegionBars
     ├── table/                    EventInspector, TablePagination
-    ├── StatCards                 24h count, peak magnitude, latest event, unusual count
+    ├── StatCards                 24h count, 1h binary-search cadence, peak, latest, unusual
     ├── AlertBanner               live/stale status, anomaly filter pills, flagged events
-    ├── MagnitudeChart            chart switcher & legend
-    ├── RegionList                regional container
+    ├── MagnitudeChart            severity distribution bar chart
+    ├── RegionList                8/4 map hero + top seismic zones sidebar
     ├── Filters                   region search, magnitude presets, anomaly selector
     └── EventTable                keyboard-accessible sortable table
 ```

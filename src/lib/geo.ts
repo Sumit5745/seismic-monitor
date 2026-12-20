@@ -28,7 +28,11 @@ function isTopology(value: unknown): value is Topology<WorldAtlasObjects> {
   if (!('type' in value) || value.type !== 'Topology') {
     return false;
   }
-  if (!('objects' in value) || typeof value.objects !== 'object' || value.objects === null) {
+  if (
+    !('objects' in value) ||
+    typeof value.objects !== 'object' ||
+    value.objects === null
+  ) {
     return false;
   }
   return 'countries' in value.objects && 'land' in value.objects;
@@ -58,7 +62,10 @@ export interface ProjectedWorldMap {
   projectPoint: (lon: number, lat: number) => { x: number; y: number } | null;
 }
 
-export function buildWorldMap(presetId: MapPresetId): ProjectedWorldMap {
+export function buildWorldMap(
+  presetId: MapPresetId,
+  zoomMultiplier: number = 1,
+): ProjectedWorldMap {
   const { width, height, padding } = UI_LIMITS.mapViewport;
   const preset =
     MAP_PRESETS.find((item) => item.id === presetId) ?? MAP_PRESETS[0];
@@ -73,8 +80,9 @@ export function buildWorldMap(presetId: MapPresetId): ProjectedWorldMap {
 
   if (preset) {
     baseProjection.rotate([preset.rotate[0], preset.rotate[1], preset.rotate[2]]);
-    if (preset.scaleMultiplier !== 1) {
-      baseProjection.scale(baseProjection.scale() * preset.scaleMultiplier);
+    const effectiveScale = preset.scaleMultiplier * zoomMultiplier;
+    if (effectiveScale !== 1) {
+      baseProjection.scale(baseProjection.scale() * effectiveScale);
     }
   }
 

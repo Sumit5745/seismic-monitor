@@ -20,7 +20,8 @@ export const ANOMALY_THRESHOLDS = {
   clusterRadiusKm: 50,
   clusterWindowHours: 6,
   clusterWindowMs: 6 * 60 * 60 * 1000,
-  clusterMinEvents: 4,
+  clusterMinEvents: 5,
+  clusterMinMaxMagnitude: 2.5,
   earthRadiusKm: 6371,
 } as const;
 
@@ -28,12 +29,13 @@ export const UI_LIMITS = {
   defaultPageSize: 15,
   pageSizeOptions: [15, 25, 50] as const,
   topBannerAnomalies: 4,
-  topRegionsShown: 5,
+  topRegionsShown: 6,
   timelineHours: 24,
+  mapZoomSteps: [1, 1.5, 2.25] as const,
   mapViewport: {
-    width: 560,
-    height: 270,
-    padding: 6,
+    width: 720,
+    height: 340,
+    padding: 8,
   },
 } as const;
 
