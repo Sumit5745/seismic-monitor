@@ -30,23 +30,27 @@ function TimelineTooltip({ active, payload }: TimelineTooltipProps) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-xs shadow-xl">
-      <p className="font-semibold text-slate-100">Hour starting {point.hourLabel}</p>
-      <p className="mt-1 text-slate-300 tabular-nums">
-        Events: <span className="font-medium text-sky-300">{point.count}</span>
+    <div className="rounded-md border border-zinc-700/90 bg-zinc-950/95 px-3 py-2 text-xs shadow-xl">
+      <p className="font-mono-num font-medium text-zinc-100">
+        {point.hourLabel} window
       </p>
-      <p className="text-slate-400 tabular-nums">
-        Unusual:{' '}
-        <span className="font-medium text-orange-300">{point.unusualCount}</span>
-      </p>
-      {point.count > 0 && (
-        <p className="text-slate-400 tabular-nums">
-          Peak magnitude:{' '}
-          <span className="font-medium text-slate-200">
-            M {point.maxMagnitude.toFixed(1)}
-          </span>
+      <div className="font-mono-num mt-1.5 space-y-0.5 text-zinc-400">
+        <p>
+          Events: <span className="font-medium text-sky-300">{point.count}</span>
         </p>
-      )}
+        <p>
+          Unusual:{' '}
+          <span className="font-medium text-orange-300">{point.unusualCount}</span>
+        </p>
+        {point.count > 0 && (
+          <p>
+            Peak:{' '}
+            <span className="font-medium text-zinc-200">
+              M {point.maxMagnitude.toFixed(1)}
+            </span>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -58,32 +62,32 @@ export function ActivityTimelineChart({
   return (
     <section
       aria-label="24-hour hourly seismic activity"
-      className="flex flex-col rounded-xl border border-slate-800/90 bg-slate-900/80 p-4 sm:p-5"
+      className="flex flex-col rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
-            24h Activity Timeline
+          <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+            24h Activity Cadence
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Hourly event cadence and unusual spikes
+          <p className="mt-0.5 text-xs text-zinc-500">
+            Hourly frequency and flagged anomaly bursts
           </p>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-slate-400">
+        <div className="flex items-center gap-3 text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
+            <span className="h-2 w-2 rounded-full bg-sky-500" />
             Standard
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-orange-500" />
+            <span className="h-2 w-2 rounded-full bg-orange-500" />
             Unusual
           </span>
         </div>
       </div>
 
-      <div className="mt-4 h-64 w-full min-w-0">
+      <div className="mt-4 h-56 w-full min-w-0">
         {totalEvents === 0 ? (
-          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-800 text-sm text-slate-500">
+          <div className="flex h-full items-center justify-center rounded border border-dashed border-zinc-800 text-xs text-zinc-500">
             No hourly activity for current filters
           </div>
         ) : (
@@ -93,36 +97,43 @@ export function ActivityTimelineChart({
                 ...slot,
                 standardCount: Math.max(0, slot.count - slot.unusualCount),
               }))}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              margin={{ top: 6, right: 6, left: -20, bottom: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#1e293b"
+                stroke="#27272a"
+                strokeOpacity={0.5}
                 vertical={false}
               />
               <XAxis
                 dataKey="hourLabel"
                 interval={3}
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                axisLine={{ stroke: '#334155' }}
+                tick={{ fill: '#71717a', fontSize: 11 }}
+                axisLine={{ stroke: '#27272a' }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tick={{ fill: '#71717a', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
+                cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
                 content={<TimelineTooltip />}
               />
-              <Bar dataKey="standardCount" stackId="hourly" fill="#0ea5e9" />
+              <Bar
+                dataKey="standardCount"
+                stackId="hourly"
+                fill="#0ea5e9"
+                animationDuration={350}
+              />
               <Bar
                 dataKey="unusualCount"
                 stackId="hourly"
                 fill="#f97316"
                 radius={[3, 3, 0, 0]}
+                animationDuration={350}
               />
             </BarChart>
           </ResponsiveContainer>

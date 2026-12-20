@@ -34,6 +34,7 @@ USGS GeoJSON Feed (all_day.geojson)
     ├── seismic.ts       pure analysis: severity, 6h spatial clusters, anomalies,
     │                    hourly timeline, magnitude buckets, region breakdown, filters
     ├── severity.ts      centralized severity and anomaly color palette
+    ├── worldLand.ts     simplified landmass polygons and equirectangular projection
     └── format.ts        region normalization, magnitude/depth/relative-time formatting
         │
         ▼

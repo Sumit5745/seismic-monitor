@@ -34,104 +34,96 @@ export function StatCards({
   return (
     <section
       aria-label="Current seismic overview"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 overflow-hidden rounded-lg border border-zinc-800/90 bg-[#111114] sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-zinc-800/80"
     >
-      <div className="rounded-xl border border-slate-800/90 bg-slate-900/80 p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-            Events (24h)
-          </span>
-          <Activity className="h-4 w-4 text-sky-400" aria-hidden="true" />
+      <div className="border-b border-zinc-800/80 p-4 sm:border-r xl:border-r-0 xl:border-b-0">
+        <div className="flex items-center justify-between text-xs text-zinc-400">
+          <span>24h Events</span>
+          <Activity className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tabular-nums text-slate-50">
+        <div className="mt-1.5 flex items-baseline gap-2">
+          <span className="font-mono-num text-2xl font-semibold tracking-tight text-zinc-50">
             {events.length}
           </span>
           {hasFilterActive && (
-            <span className="text-xs text-sky-400 tabular-nums">
-              {filteredCount} shown
+            <span className="font-mono-num text-xs text-sky-400">
+              {filteredCount} filtered
             </span>
           )}
         </div>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-zinc-500">
           {clusterCount > 0
-            ? `${clusterCount} localized swarm${clusterCount > 1 ? 's' : ''} detected`
-            : 'Across global USGS monitoring stations'}
+            ? `${clusterCount} active 6h cluster${clusterCount > 1 ? 's' : ''}`
+            : 'Global USGS network'}
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-800/90 bg-slate-900/80 p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-            Strongest (24h)
-          </span>
-          <Gauge className="h-4 w-4 text-amber-400" aria-hidden="true" />
+      <div className="border-b border-zinc-800/80 p-4 xl:border-b-0">
+        <div className="flex items-center justify-between text-xs text-zinc-400">
+          <span>Peak Magnitude</span>
+          <Gauge className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
+        <div className="mt-1.5 flex items-baseline gap-2">
           <span
-            className={`text-2xl font-semibold tabular-nums ${SEVERITY_META[strongestSeverity].textClass}`}
+            className={`font-mono-num text-2xl font-semibold tracking-tight ${SEVERITY_META[strongestSeverity].textClass}`}
           >
             {strongest ? `M ${formatMagnitude(strongest.magnitude)}` : '—'}
           </span>
           {strongest && (
-            <span className="text-xs text-slate-400 tabular-nums">
-              {formatDepth(strongest.depthKm)} depth
+            <span className="font-mono-num text-xs text-zinc-400">
+              {formatDepth(strongest.depthKm)}
             </span>
           )}
         </div>
         <p
-          className="mt-1 truncate text-xs text-slate-400"
+          className="mt-1 truncate text-xs text-zinc-500"
           title={strongest?.place}
         >
           {strongest ? strongest.place : 'No events recorded'}
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-800/90 bg-slate-900/80 p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-            Latest Event
-          </span>
-          <Clock className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+      <div className="border-b border-zinc-800/80 p-4 sm:border-r sm:border-b-0 xl:border-r-0">
+        <div className="flex items-center justify-between text-xs text-zinc-400">
+          <span>Latest Rupture</span>
+          <Clock className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tabular-nums text-slate-50">
+        <div className="mt-1.5 flex items-baseline gap-2">
+          <span className="font-mono-num text-2xl font-semibold tracking-tight text-zinc-50">
             {latest ? formatTimeAgo(latest.time) : '—'}
           </span>
           {latest && (
-            <span className="text-xs font-medium text-slate-300 tabular-nums">
+            <span className="font-mono-num text-xs text-zinc-400">
               M {formatMagnitude(latest.magnitude)}
             </span>
           )}
         </div>
         <p
-          className="mt-1 truncate text-xs text-slate-400"
+          className="mt-1 truncate text-xs text-zinc-500"
           title={latest?.place}
         >
           {latest ? latest.place : 'Waiting for feed'}
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-800/90 bg-slate-900/80 p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-            Flagged Unusual
-          </span>
+      <div className="p-4">
+        <div className="flex items-center justify-between text-xs text-zinc-400">
+          <span>Flagged Unusual</span>
           <AlertTriangle
-            className={`h-4 w-4 ${unusualEvents.length > 0 ? 'text-orange-400' : 'text-slate-500'}`}
+            className={`h-3.5 w-3.5 ${unusualEvents.length > 0 ? 'text-orange-400' : 'text-zinc-500'}`}
             aria-hidden="true"
           />
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tabular-nums text-slate-50">
+        <div className="mt-1.5 flex items-baseline gap-2">
+          <span className="font-mono-num text-2xl font-semibold tracking-tight text-zinc-50">
             {unusualEvents.length}
           </span>
-          <span className="text-xs text-slate-400">
-            {unusualEvents.length === 1 ? 'event' : 'events'}
+          <span className="text-xs text-zinc-500">
+            {unusualEvents.length === 1 ? 'anomaly' : 'anomalies'}
           </span>
         </div>
-        <p className="mt-1 text-xs text-slate-400">
-          M5.0+, shallow M4.0+, 6h clusters, or tsunami
+        <p className="mt-1 text-xs text-zinc-500">
+          M5.0+, shallow M4+, 6h swarm, tsunami
         </p>
       </div>
     </section>

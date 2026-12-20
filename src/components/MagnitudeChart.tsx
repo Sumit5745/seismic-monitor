@@ -34,20 +34,22 @@ function MagnitudeTooltip({ active, payload }: ChartTooltipProps) {
   const meta = SEVERITY_META[bucket.severity];
 
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-xs shadow-xl">
+    <div className="rounded-md border border-zinc-700/90 bg-zinc-950/95 px-3 py-2 text-xs shadow-xl">
       <div className="flex items-center gap-2">
         <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
-        <p className="font-semibold text-slate-100">
+        <p className="font-medium text-zinc-100">
           Magnitude {bucket.label} ({meta.label})
         </p>
       </div>
-      <p className="mt-1 text-slate-300 tabular-nums">
-        Total events: <span className="font-medium text-slate-100">{bucket.count}</span>
-      </p>
-      <p className="text-slate-400 tabular-nums">
-        Flagged unusual:{' '}
-        <span className="font-medium text-orange-300">{bucket.unusualCount}</span>
-      </p>
+      <div className="font-mono-num mt-1.5 space-y-0.5 text-zinc-400">
+        <p>
+          Total: <span className="font-medium text-zinc-100">{bucket.count}</span>
+        </p>
+        <p>
+          Unusual:{' '}
+          <span className="font-medium text-orange-300">{bucket.unusualCount}</span>
+        </p>
+      </div>
     </div>
   );
 }
@@ -58,18 +60,18 @@ export function MagnitudeChart({ buckets, totalEvents }: MagnitudeChartProps) {
   return (
     <section
       aria-label="Magnitude distribution"
-      className="flex flex-col rounded-xl border border-slate-800/90 bg-slate-900/80 p-4 sm:p-5"
+      className="flex flex-col rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
+          <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
             Magnitude Distribution
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Color-coded by severity band ({totalEvents} matching events)
+          <p className="mt-0.5 text-xs text-zinc-500">
+            {totalEvents} matching events across severity bands
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-zinc-400">
           {LEGEND_LEVELS.map((level) => (
             <span key={level} className="flex items-center gap-1.5">
               <span
@@ -81,39 +83,44 @@ export function MagnitudeChart({ buckets, totalEvents }: MagnitudeChartProps) {
         </div>
       </div>
 
-      <div className="mt-4 h-64 w-full min-w-0">
+      <div className="mt-4 h-56 w-full min-w-0">
         {totalEvents === 0 ? (
-          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-800 text-sm text-slate-500">
+          <div className="flex h-full items-center justify-center rounded border border-dashed border-zinc-800 text-xs text-zinc-500">
             No events in current filter window
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={buckets}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+              margin={{ top: 6, right: 6, left: -20, bottom: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#1e293b"
+                stroke="#27272a"
+                strokeOpacity={0.5}
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
-                tick={{ fill: '#94a3b8', fontSize: 12 }}
-                axisLine={{ stroke: '#334155' }}
+                tick={{ fill: '#71717a', fontSize: 11 }}
+                axisLine={{ stroke: '#27272a' }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                tick={{ fill: '#71717a', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
+                cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
                 content={<MagnitudeTooltip />}
               />
-              <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+              <Bar
+                dataKey="count"
+                radius={[3, 3, 0, 0]}
+                animationDuration={350}
+              >
                 {buckets.map((bucket) => (
                   <Cell
                     key={bucket.range}

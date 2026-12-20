@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, X } from 'lucide-react';
 import type { EarthquakeEvent } from '../api/types';
 import {
   formatDepth,
@@ -19,6 +19,7 @@ interface EventTableProps {
   anomalyMap: Record<string, AnomalyReason[]>;
   sort: EventSort;
   focusedEventId: string | null;
+  onSelectEvent: (eventId: string | null) => void;
   onSortChange: (field: SortField) => void;
   onResetFilters: () => void;
 }
@@ -31,12 +32,12 @@ function SortIcon({
   currentSort: EventSort;
 }) {
   if (currentSort.field !== field) {
-    return <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />;
+    return <ArrowUpDown className="h-3 w-3 text-zinc-600" aria-hidden="true" />;
   }
   return currentSort.direction === 'asc' ? (
-    <ArrowUp className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+    <ArrowUp className="h-3 w-3 text-zinc-200" aria-hidden="true" />
   ) : (
-    <ArrowDown className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+    <ArrowDown className="h-3 w-3 text-zinc-200" aria-hidden="true" />
   );
 }
 
@@ -45,40 +46,81 @@ export function EventTable({
   anomalyMap,
   sort,
   focusedEventId,
+  onSelectEvent,
   onSortChange,
   onResetFilters,
 }: EventTableProps) {
   const visibleEvents = events.slice(0, 100);
+  const selectedEvent = focusedEventId
+    ? events.find((item) => item.id === focusedEventId) ?? null
+    : null;
 
   return (
     <section
       id="event-feed-table"
       aria-label="Recent seismic events"
-      className="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/80"
+      className="overflow-hidden rounded-lg border border-zinc-800/90 bg-[#111114]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
+          <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
             Event Feed
           </h2>
-          <p className="text-xs text-slate-400">
-            Showing {visibleEvents.length} of {events.length} matching events · unusual rows highlighted
+          <p className="text-xs text-zinc-500">
+            Showing {visibleEvents.length} of {events.length} matching events · click any row to inspect
           </p>
         </div>
       </div>
 
+      {selectedEvent && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono-num rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-semibold text-zinc-100">
+              M {formatMagnitude(selectedEvent.magnitude)}
+            </span>
+            <span className="font-medium text-zinc-100">{selectedEvent.place}</span>
+            <span className="font-mono-num text-zinc-400">
+              {selectedEvent.latitude.toFixed(3)}°, {selectedEvent.longitude.toFixed(3)}° ·{' '}
+              {formatDepth(selectedEvent.depthKm)} depth · sig {selectedEvent.significance}
+              {selectedEvent.felt !== null ? ` · ${selectedEvent.felt} felt` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            {selectedEvent.url && (
+              <a
+                href={selectedEvent.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-sky-400 hover:text-sky-300"
+              >
+                Open USGS report
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => onSelectEvent(null)}
+              aria-label="Close event inspector"
+              className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {visibleEvents.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-          <p className="text-sm font-medium text-slate-200">
+          <p className="text-sm font-medium text-zinc-200">
             No earthquakes match the active filters
           </p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-zinc-500">
             Lower the magnitude threshold, clear the anomaly filter, or adjust your region search.
           </p>
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-4 cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600"
+            className="mt-4 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-600"
           >
             Clear filters
           </button>
@@ -87,52 +129,52 @@ export function EventTable({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/60 text-xs font-medium tracking-wide text-slate-400 uppercase">
-                <th className="px-4 py-3 sm:px-5">
+              <tr className="border-b border-zinc-800/80 bg-[#0c0c0e] text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+                <th className="px-4 py-2.5">
                   <button
                     type="button"
                     onClick={() => onSortChange('magnitude')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-slate-200"
+                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                   >
                     Mag
                     <SortIcon field="magnitude" currentSort={sort} />
                   </button>
                 </th>
-                <th className="px-4 py-3">
+                <th className="px-4 py-2.5">
                   <button
                     type="button"
                     onClick={() => onSortChange('place')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-slate-200"
+                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                   >
                     Location
                     <SortIcon field="place" currentSort={sort} />
                   </button>
                 </th>
-                <th className="px-4 py-3">
+                <th className="px-4 py-2.5">
                   <button
                     type="button"
                     onClick={() => onSortChange('depth')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-slate-200"
+                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                   >
                     Depth
                     <SortIcon field="depth" currentSort={sort} />
                   </button>
                 </th>
-                <th className="px-4 py-3">Flags</th>
-                <th className="px-4 py-3">
+                <th className="px-4 py-2.5">Flags</th>
+                <th className="px-4 py-2.5">
                   <button
                     type="button"
                     onClick={() => onSortChange('time')}
-                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-slate-200"
+                    className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                   >
                     Time
                     <SortIcon field="time" currentSort={sort} />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-right sm:px-5">USGS</th>
+                <th className="px-4 py-2.5 text-right">USGS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-zinc-800/60">
               {visibleEvents.map((event) => {
                 const severity = classifySeverity(event.magnitude);
                 const severityMeta = SEVERITY_META[severity];
@@ -142,27 +184,30 @@ export function EventTable({
                   reasons.includes('tsunami') || severity === 'major';
                 const isFocused = focusedEventId === event.id;
 
-                let rowClass = 'transition hover:bg-slate-800/35';
+                let rowClass = 'cursor-pointer transition-colors duration-150 hover:bg-zinc-900/70';
                 if (isFocused) {
                   rowClass =
-                    'bg-sky-950/40 ring-1 ring-inset ring-sky-400/60 transition';
+                    'cursor-pointer bg-zinc-800/75 ring-1 ring-inset ring-sky-500/50 transition-colors duration-150';
                 } else if (isCritical) {
                   rowClass =
-                    'border-l-2 border-l-rose-500 bg-rose-950/15 transition hover:bg-rose-950/25';
+                    'cursor-pointer border-l-2 border-l-rose-500 bg-rose-950/15 transition-colors duration-150 hover:bg-rose-950/25';
                 } else if (isUnusual) {
                   rowClass =
-                    'border-l-2 border-l-orange-500 bg-orange-950/15 transition hover:bg-orange-950/25';
+                    'cursor-pointer border-l-2 border-l-orange-500 bg-orange-950/10 transition-colors duration-150 hover:bg-orange-950/20';
                 }
 
                 return (
                   <tr
                     key={event.id}
                     id={`event-row-${event.id}`}
+                    onClick={() =>
+                      onSelectEvent(isFocused ? null : event.id)
+                    }
                     className={rowClass}
                   >
-                    <td className="px-4 py-3 whitespace-nowrap sm:px-5">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <span
-                        className={`inline-flex min-w-[3.6rem] items-center justify-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${severityMeta.pillClass}`}
+                        className={`font-mono-num inline-flex min-w-[3.5rem] items-center justify-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold ${severityMeta.pillClass}`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${severityMeta.dotClass}`}
@@ -171,19 +216,19 @@ export function EventTable({
                         {formatMagnitude(event.magnitude)}
                       </span>
                     </td>
-                    <td className="max-w-xs px-4 py-3">
-                      <div className="truncate font-medium text-slate-100">
+                    <td className="max-w-xs px-4 py-2.5">
+                      <div className="truncate text-xs font-medium text-zinc-100">
                         {event.place}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="font-mono-num text-[11px] text-zinc-500">
                         {event.region} · {event.latitude.toFixed(2)},{' '}
                         {event.longitude.toFixed(2)}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap tabular-nums text-slate-300">
+                    <td className="font-mono-num px-4 py-2.5 text-xs whitespace-nowrap text-zinc-300">
                       {formatDepth(event.depthKm)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       {reasons.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {reasons.map((reason) => {
@@ -191,7 +236,7 @@ export function EventTable({
                             return (
                               <span
                                 key={reason}
-                                className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${badge.badgeClass}`}
                               >
                                 {badge.label}
                               </span>
@@ -199,31 +244,34 @@ export function EventTable({
                           })}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-500">—</span>
+                        <span className="text-xs text-zinc-600">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-xs font-medium text-slate-200 tabular-nums">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <div className="font-mono-num text-xs text-zinc-200">
                         {formatTimeAgo(event.time)}
                       </div>
-                      <div className="text-[11px] text-slate-500 tabular-nums">
+                      <div className="font-mono-num text-[11px] text-zinc-500">
                         {formatEventTimestamp(event.time)}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap sm:px-5">
+                    <td
+                      className="px-4 py-2.5 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {event.url ? (
                         <a
                           href={event.url}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Open USGS event ${event.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-zinc-100"
                         >
-                          Detail
+                          USGS
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
                       ) : (
-                        <span className="text-xs text-slate-600">—</span>
+                        <span className="text-xs text-zinc-700">—</span>
                       )}
                     </td>
                   </tr>

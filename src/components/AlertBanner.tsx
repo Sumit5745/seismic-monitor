@@ -21,26 +21,26 @@ interface AlertBannerProps {
 
 const LEVEL_STYLES: Record<
   AlertLevel,
-  { container: string; badge: string; icon: typeof Info }
+  { accentBar: string; badge: string; icon: typeof Info }
 > = {
   normal: {
-    container: 'border-emerald-900/60 bg-emerald-950/20',
-    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    accentBar: 'border-l-emerald-500',
+    badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
     icon: CheckCircle2,
   },
   watch: {
-    container: 'border-amber-800/60 bg-amber-950/20',
-    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    accentBar: 'border-l-amber-500',
+    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
     icon: Info,
   },
   warning: {
-    container: 'border-orange-700/70 bg-orange-950/25',
-    badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+    accentBar: 'border-l-orange-500',
+    badge: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
     icon: AlertTriangle,
   },
   critical: {
-    container: 'border-rose-700/80 bg-rose-950/30',
-    badge: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
+    accentBar: 'border-l-rose-500',
+    badge: 'bg-rose-500/15 text-rose-200 border-rose-500/45',
     icon: AlertOctagon,
   },
 };
@@ -64,14 +64,14 @@ export function AlertBanner({
   return (
     <section
       aria-label="Live alert banner"
-      className={`rounded-xl border p-4 sm:p-5 ${style.container}`}
+      className={`rounded-lg border border-zinc-800/90 border-l-2 bg-[#111114] p-4 transition-colors duration-200 ${style.accentBar}`}
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
-          <Icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-100" aria-hidden="true" />
-          <div>
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-200" aria-hidden="true" />
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono-num text-[10px] font-medium text-zinc-300">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     isStale ? 'bg-amber-400' : 'animate-pulse bg-emerald-400'
@@ -81,19 +81,19 @@ export function AlertBanner({
                 {isStale ? 'STALE' : 'LIVE'}
               </span>
               <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tracking-wide uppercase ${style.badge}`}
+                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium uppercase ${style.badge}`}
               >
                 {alertSummary.activeCard.label}
               </span>
-              <h2 className="text-base font-semibold text-slate-100">
+              <h2 className="text-sm font-medium text-zinc-100">
                 {alertSummary.headline}
               </h2>
             </div>
-            <p className="mt-1 text-sm text-slate-300">{alertSummary.rationale}</p>
+            <p className="mt-1 text-xs text-zinc-400">{alertSummary.rationale}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {activeReasons.map((reason) => {
             const meta = ANOMALY_META[reason];
             const isSelected = anomalyFilter === reason;
@@ -104,13 +104,13 @@ export function AlertBanner({
                 onClick={() =>
                   onSelectAnomalyFilter(isSelected ? 'all' : reason)
                 }
-                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                className={`cursor-pointer rounded border px-2 py-1 text-xs font-medium transition-all duration-150 ${
                   isSelected
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-100'
-                    : `${meta.badgeClass} hover:opacity-90`
+                    ? 'border-sky-400/70 bg-sky-500/15 text-sky-200'
+                    : `${meta.badgeClass} hover:brightness-110`
                 }`}
               >
-                {meta.label}: {reasonCounts[reason]}
+                {meta.label} · {reasonCounts[reason]}
               </button>
             );
           })}
@@ -121,40 +121,40 @@ export function AlertBanner({
               onClick={() =>
                 onSelectAnomalyFilter(anomalyFilter === 'any' ? 'all' : 'any')
               }
-              className={`shrink-0 cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition ${
+              className={`shrink-0 cursor-pointer rounded border px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                 anomalyFilter === 'any'
-                  ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
-                  : 'border-slate-700 bg-slate-900/80 text-slate-200 hover:border-slate-600'
+                  ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
+                  : 'border-zinc-700/80 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:text-zinc-100'
               }`}
             >
               {anomalyFilter === 'any'
-                ? 'Showing all unusual'
-                : `View all ${unusualEvents.length} unusual`}
+                ? 'Showing unusual'
+                : `Isolate ${unusualEvents.length}`}
             </button>
           )}
         </div>
       </div>
 
       {topAnomalies.length > 0 && (
-        <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <div className="mt-3.5 grid grid-cols-1 gap-2 border-t border-zinc-800/80 pt-3 md:grid-cols-2">
           {topAnomalies.map(({ event, reasons }) => (
             <button
               key={event.id}
               type="button"
               onClick={() => onFocusEvent(event.id)}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-slate-800/80 bg-slate-950/70 px-3 py-2.5 text-left transition hover:border-orange-500/50 hover:bg-slate-900/90"
+              className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-left transition-all duration-150 hover:border-zinc-700 hover:bg-zinc-900/90"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold tabular-nums text-orange-300">
+                  <span className="font-mono-num text-xs font-semibold text-orange-300">
                     M {formatMagnitude(event.magnitude)}
                   </span>
-                  <span className="truncate text-sm text-slate-100">
+                  <span className="truncate text-xs font-medium text-zinc-200 group-hover:text-white">
                     {event.place}
                   </span>
                 </div>
-                <div className="mt-0.5 text-xs text-slate-400">
-                  {event.depthKm.toFixed(1)} km depth · {formatTimeAgo(event.time)}
+                <div className="font-mono-num mt-0.5 text-[11px] text-zinc-500">
+                  {event.depthKm.toFixed(1)} km · {formatTimeAgo(event.time)}
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
@@ -163,7 +163,7 @@ export function AlertBanner({
                   return (
                     <span
                       key={reason}
-                      className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${badge.badgeClass}`}
                     >
                       {badge.label}
                     </span>
