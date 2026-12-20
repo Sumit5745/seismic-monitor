@@ -57,6 +57,12 @@ export const MAP_PRESET_ID = {
   EMEA: 'emea',
 } as const;
 
+export const MAP_LAYER_MODE = {
+  ALL: 'all',
+  SIGNIFICANT: 'significant',
+  FLAGGED: 'flagged',
+} as const;
+
 export const CHART_VIEW = {
   MAGNITUDE: 'magnitude',
   TIMELINE: 'timeline',

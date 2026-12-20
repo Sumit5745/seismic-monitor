@@ -2,13 +2,19 @@ import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { MAP_PRESETS } from '../../config/seismic';
 import { ANOMALY_THEME, SEVERITY_THEME } from '../../config/theme';
-import { ANOMALY_THRESHOLDS, SEVERITY_LEVEL, UI_LIMITS } from '../../constants';
+import {
+  ANOMALY_THRESHOLDS,
+  MAP_LAYER_MODE,
+  SEVERITY_LEVEL,
+  UI_LIMITS,
+} from '../../constants';
 import { classifySeverity } from '../../lib/anomalies';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../../lib/format';
 import { buildWorldMap } from '../../lib/geo';
 import type {
   AnomalyReason,
   EarthquakeEvent,
+  MapLayerMode,
   MapPresetId,
 } from '../../types/earthquake';
 
@@ -19,8 +25,6 @@ interface EpicenterMapProps {
   onPresetChange: (preset: MapPresetId) => void;
   onSelectEvent: (eventId: string) => void;
 }
-
-type MapLayerMode = 'all' | 'significant' | 'flagged';
 
 const { width: SVG_WIDTH, height: SVG_HEIGHT } = UI_LIMITS.mapViewport;
 const ZOOM_STEPS = UI_LIMITS.mapZoomSteps;
@@ -56,12 +60,13 @@ export function EpicenterMap({
 }: EpicenterMapProps) {
   const [hoveredEvent, setHoveredEvent] = useState<EarthquakeEvent | null>(null);
   const [zoomIndex, setZoomIndex] = useState<number>(0);
-  const [layerMode, setLayerMode] = useState<MapLayerMode>('all');
+  const [layerMode, setLayerMode] = useState<MapLayerMode>(MAP_LAYER_MODE.ALL);
   const [panOffset, setPanOffset] = useState<{ lon: number; lat: number }>({
     lon: 0,
     lat: 0,
   });
   const [isDragging, setIsDragging] = useState(false);
+  const didDragRef = useRef(false);
   const dragOriginRef = useRef<{
     clientX: number;
     clientY: number;
@@ -77,13 +82,13 @@ export function EpicenterMap({
 
   const layerFilteredEvents = useMemo(() => {
     const filtered = events.filter((event) => {
-      if (layerMode === 'significant') {
+      if (layerMode === MAP_LAYER_MODE.SIGNIFICANT) {
         return (
           event.magnitude !== null &&
           event.magnitude >= ANOMALY_THRESHOLDS.lightMagnitude
         );
       }
-      if (layerMode === 'flagged') {
+      if (layerMode === MAP_LAYER_MODE.FLAGGED) {
         return Boolean(anomalyMap[event.id]?.length);
       }
       return true;
@@ -143,9 +148,9 @@ export function EpicenterMap({
           >
             {(
               [
-                ['all', `All (${events.length})`],
-                ['significant', `M${ANOMALY_THRESHOLDS.lightMagnitude}+`],
-                ['flagged', 'Flagged'],
+                [MAP_LAYER_MODE.ALL, `All (${events.length})`],
+                [MAP_LAYER_MODE.SIGNIFICANT, `M${ANOMALY_THRESHOLDS.lightMagnitude}+`],
+                [MAP_LAYER_MODE.FLAGGED, 'Flagged'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -216,6 +221,7 @@ export function EpicenterMap({
           role="img"
           aria-label="Seismic epicenter world map"
           onPointerDown={(e) => {
+            didDragRef.current = false;
             dragOriginRef.current = {
               clientX: e.clientX,
               clientY: e.clientY,
@@ -231,6 +237,9 @@ export function EpicenterMap({
             }
             const dx = e.clientX - origin.clientX;
             const dy = e.clientY - origin.clientY;
+            if (Math.hypot(dx, dy) > 4) {
+              didDragRef.current = true;
+            }
             const degPerPx = 360 / (SVG_WIDTH * zoomMultiplier);
             setPanOffset({
               lon: origin.startLon + dx * degPerPx * 0.5,
@@ -323,7 +332,9 @@ export function EpicenterMap({
                   onBlur={() => setHoveredEvent(null)}
                   onClick={(e) => {
                     e.preventDefault();
-                    onSelectEvent(event.id);
+                    if (!didDragRef.current) {
+                      onSelectEvent(event.id);
+                    }
                   }}
                 >
                   <circle

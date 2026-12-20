@@ -5,6 +5,7 @@ import type {
   API_ERROR_CODE,
   CHART_VIEW,
   FEED_SOURCE,
+  MAP_LAYER_MODE,
   MAP_PRESET_ID,
   SEVERITY_LEVEL,
   SORT_DIRECTION,
@@ -27,6 +28,8 @@ export type AnomalyFilter =
   (typeof ANOMALY_FILTER)[keyof typeof ANOMALY_FILTER];
 export type MapPresetId =
   (typeof MAP_PRESET_ID)[keyof typeof MAP_PRESET_ID];
+export type MapLayerMode =
+  (typeof MAP_LAYER_MODE)[keyof typeof MAP_LAYER_MODE];
 export type ChartView = (typeof CHART_VIEW)[keyof typeof CHART_VIEW];
 export type ApiErrorCode =
   (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
