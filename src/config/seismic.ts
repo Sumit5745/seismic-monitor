@@ -133,6 +133,22 @@ export const DEFAULT_SORT: { field: SortField; direction: SortDirection } = {
   direction: 'desc',
 };
 
+export type MapPresetId = 'global' | 'pacific' | 'americas' | 'emea';
+
+export interface MapPresetConfig {
+  id: MapPresetId;
+  label: string;
+  rotate: readonly [number, number, number];
+  scaleMultiplier: number;
+}
+
+export const MAP_PRESETS: ReadonlyArray<MapPresetConfig> = [
+  { id: 'global', label: 'Global', rotate: [0, 0, 0], scaleMultiplier: 1 },
+  { id: 'pacific', label: 'Pacific Ring', rotate: [-165, -5, 0], scaleMultiplier: 1.15 },
+  { id: 'americas', label: 'Americas', rotate: [85, -10, 0], scaleMultiplier: 1.35 },
+  { id: 'emea', label: 'Eurasia', rotate: [-30, -25, 0], scaleMultiplier: 1.35 },
+];
+
 export const UI_LIMITS = {
   defaultPageSize: 15,
   pageSizeOptions: [15, 25, 50] as const,
@@ -140,8 +156,9 @@ export const UI_LIMITS = {
   topRegionsShown: 5,
   timelineHours: 24,
   mapViewport: {
-    width: 360,
-    height: 150,
+    width: 560,
+    height: 270,
+    padding: 6,
   },
 } as const;
 

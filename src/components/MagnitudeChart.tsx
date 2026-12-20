@@ -100,7 +100,7 @@ export function MagnitudeChart({
           </div>
         </div>
 
-        <div className="mt-4 h-[290px] w-full min-w-0">
+        <div className="mt-4 h-[352px] w-full min-w-0">
           {totalEvents === 0 ? (
             <div className="flex h-full items-center justify-center rounded border border-dashed border-zinc-800 text-xs text-zinc-500">
               No events in current filter window

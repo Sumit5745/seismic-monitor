@@ -8,6 +8,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
+          if (
+            id.includes('node_modules/d3-geo') ||
+            id.includes('node_modules/topojson-client') ||
+            id.includes('node_modules/world-atlas')
+          ) {
+            return 'map-vendor';
+          }
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
             return 'charts-vendor';
           }

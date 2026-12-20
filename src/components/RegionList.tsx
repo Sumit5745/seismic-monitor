@@ -1,5 +1,6 @@
 import { Globe2 } from 'lucide-react';
-import { UI_LIMITS } from '../config/seismic';
+import { useState } from 'react';
+import { UI_LIMITS, type MapPresetId } from '../config/seismic';
 import type {
   AnomalyReason,
   EarthquakeEvent,
@@ -25,6 +26,7 @@ export function RegionList({
   onSelectRegion,
   onSelectEvent,
 }: RegionListProps) {
+  const [mapPreset, setMapPreset] = useState<MapPresetId>('global');
   const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
   const hasRegionFilter = activeRegionQuery.trim().length > 0;
 
@@ -37,10 +39,10 @@ export function RegionList({
         <div className="flex min-h-[2.5rem] items-start justify-between gap-3">
           <div>
             <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-              Regional Breakdown
+              Global Seismic Map & Regions
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500">
-              Coordinate scatter and top seismic zones (click to filter)
+              Live epicenters on Natural Earth projection · click a region to filter
             </p>
           </div>
           <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
@@ -49,6 +51,8 @@ export function RegionList({
         <EpicenterMap
           events={events}
           anomalyMap={anomalyMap}
+          preset={mapPreset}
+          onPresetChange={setMapPreset}
           onSelectEvent={onSelectEvent}
         />
 
