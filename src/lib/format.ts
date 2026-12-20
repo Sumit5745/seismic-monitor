@@ -1,19 +1,4 @@
-const SEISMIC_STATE_NAMES: Record<string, string> = {
-  AK: 'Alaska',
-  CA: 'California',
-  HI: 'Hawaii',
-  ID: 'Idaho',
-  MT: 'Montana',
-  NV: 'Nevada',
-  OK: 'Oklahoma',
-  OR: 'Oregon',
-  PR: 'Puerto Rico',
-  TX: 'Texas',
-  UT: 'Utah',
-  VI: 'U.S. Virgin Islands',
-  WA: 'Washington',
-  WY: 'Wyoming',
-};
+import { US_STATE_ABBREVIATIONS } from './constants';
 
 export function extractRegion(place: string): string {
   const trimmed = place.trim();
@@ -24,7 +9,7 @@ export function extractRegion(place: string): string {
   const commaIndex = trimmed.lastIndexOf(',');
   if (commaIndex !== -1 && commaIndex < trimmed.length - 1) {
     const suffix = trimmed.slice(commaIndex + 1).trim();
-    return SEISMIC_STATE_NAMES[suffix.toUpperCase()] ?? suffix;
+    return US_STATE_ABBREVIATIONS[suffix.toUpperCase()] ?? suffix;
   }
 
   const ofMatch = /\bof\s+(.+)$/i.exec(trimmed);
@@ -46,7 +31,8 @@ export function formatDepth(depthKm: number): string {
   if (!Number.isFinite(depthKm)) {
     return '—';
   }
-  const rounded = Math.abs(depthKm) < 10 ? depthKm.toFixed(1) : Math.round(depthKm).toString();
+  const rounded =
+    Math.abs(depthKm) < 10 ? depthKm.toFixed(1) : Math.round(depthKm).toString();
   return `${rounded} km`;
 }
 

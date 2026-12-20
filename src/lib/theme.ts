@@ -1,6 +1,6 @@
-import type { AnomalyReason, SeverityLevel } from './seismic';
+import type { AlertLevel, AnomalyReason, SeverityLevel } from './constants';
 
-export interface SeverityMeta {
+export interface SeverityStyle {
   label: string;
   rangeLabel: string;
   hex: string;
@@ -9,7 +9,7 @@ export interface SeverityMeta {
   textClass: string;
 }
 
-export const SEVERITY_META: Record<SeverityLevel, SeverityMeta> = {
+export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   minor: {
     label: 'Minor',
     rangeLabel: '< 2.5',
@@ -52,7 +52,7 @@ export const SEVERITY_META: Record<SeverityLevel, SeverityMeta> = {
   },
 };
 
-export const ANOMALY_META: Record<
+export const ANOMALY_THEME: Record<
   AnomalyReason,
   { label: string; badgeClass: string }
 > = {
@@ -73,3 +73,51 @@ export const ANOMALY_META: Record<
     badgeClass: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
   },
 };
+
+export const ALERT_LEVEL_THEME: Record<
+  AlertLevel,
+  {
+    accentBorder: string;
+    activeCard: string;
+    badge: string;
+    dot: string;
+    tag: string;
+  }
+> = {
+  normal: {
+    accentBorder: 'border-l-emerald-500',
+    activeCard: 'border-emerald-500/45 bg-emerald-950/15',
+    badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+    dot: 'bg-emerald-400',
+    tag: 'text-emerald-300',
+  },
+  watch: {
+    accentBorder: 'border-l-amber-500',
+    activeCard: 'border-amber-500/45 bg-amber-950/15',
+    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+    dot: 'bg-amber-400',
+    tag: 'text-amber-300',
+  },
+  warning: {
+    accentBorder: 'border-l-orange-500',
+    activeCard: 'border-orange-500/50 bg-orange-950/20',
+    badge: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
+    dot: 'bg-orange-400',
+    tag: 'text-orange-300',
+  },
+  critical: {
+    accentBorder: 'border-l-rose-500',
+    activeCard: 'border-rose-500/60 bg-rose-950/20',
+    badge: 'bg-rose-500/15 text-rose-200 border-rose-500/45',
+    dot: 'bg-rose-400',
+    tag: 'text-rose-300',
+  },
+};
+
+export const CHART_COLORS = {
+  standardBar: '#0ea5e9',
+  unusualBar: '#f97316',
+  gridStroke: '#27272a',
+  axisTick: '#71717a',
+  cursorFill: 'rgba(255, 255, 255, 0.04)',
+} as const;

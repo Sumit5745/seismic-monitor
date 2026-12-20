@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { EarthquakeEvent } from '../api/types';
+import { UI_LIMITS, type AnomalyReason } from '../lib/constants';
 import {
   formatDepth,
   formatEventTimestamp,
@@ -9,23 +10,21 @@ import {
 } from '../lib/format';
 import {
   classifySeverity,
-  type AnomalyReason,
   type EventSort,
   type SortField,
 } from '../lib/seismic';
-import { ANOMALY_META, SEVERITY_META } from '../lib/severity';
+import { ANOMALY_THEME, SEVERITY_THEME } from '../lib/theme';
 
 interface EventTableProps {
   events: EarthquakeEvent[];
   anomalyMap: Record<string, AnomalyReason[]>;
   sort: EventSort;
   focusedEventId: string | null;
+  focusTrigger: number;
   onSelectEvent: (eventId: string | null) => void;
   onSortChange: (field: SortField) => void;
   onResetFilters: () => void;
 }
-
-const PAGE_SIZE = 25;
 
 function SortIcon({
   field,
@@ -49,11 +48,13 @@ export function EventTable({
   anomalyMap,
   sort,
   focusedEventId,
+  focusTrigger,
   onSelectEvent,
   onSortChange,
   onResetFilters,
 }: EventTableProps) {
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const [visibleLimit, setVisibleLimit] = useState<number>(UI_LIMITS.tablePageSize);
+  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
 
   const focusedIndex = focusedEventId
     ? events.findIndex((item) => item.id === focusedEventId)
@@ -67,9 +68,24 @@ export function EventTable({
     ? events.find((item) => item.id === focusedEventId) ?? null
     : null;
 
+  useEffect(() => {
+    if (!focusedEventId || focusTrigger === 0) {
+      return;
+    }
+    const rowEl = rowRefs.current.get(focusedEventId);
+    rowEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusedEventId, focusTrigger]);
+
+  const setRowRef = (eventId: string) => (node: HTMLTableRowElement | null) => {
+    if (node) {
+      rowRefs.current.set(eventId, node);
+    } else {
+      rowRefs.current.delete(eventId);
+    }
+  };
+
   return (
     <section
-      id="event-feed-table"
       aria-label="Recent seismic events"
       className="overflow-hidden rounded-lg border border-zinc-800/90 bg-[#111114]"
     >
@@ -190,7 +206,7 @@ export function EventTable({
               <tbody className="divide-y divide-zinc-800/60">
                 {visibleEvents.map((event) => {
                   const severity = classifySeverity(event.magnitude);
-                  const severityMeta = SEVERITY_META[severity];
+                  const severityTheme = SEVERITY_THEME[severity];
                   const reasons = anomalyMap[event.id] ?? [];
                   const isUnusual = reasons.length > 0;
                   const isCritical =
@@ -213,7 +229,7 @@ export function EventTable({
                   return (
                     <tr
                       key={event.id}
-                      id={`event-row-${event.id}`}
+                      ref={setRowRef(event.id)}
                       onClick={() =>
                         onSelectEvent(isFocused ? null : event.id)
                       }
@@ -221,10 +237,10 @@ export function EventTable({
                     >
                       <td className="px-4 py-2.5 whitespace-nowrap">
                         <span
-                          className={`font-mono-num inline-flex min-w-[3.5rem] items-center justify-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold ${severityMeta.pillClass}`}
+                          className={`font-mono-num inline-flex min-w-[3.5rem] items-center justify-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold ${severityTheme.pillClass}`}
                         >
                           <span
-                            className={`h-1.5 w-1.5 rounded-full ${severityMeta.dotClass}`}
+                            className={`h-1.5 w-1.5 rounded-full ${severityTheme.dotClass}`}
                             aria-hidden="true"
                           />
                           {formatMagnitude(event.magnitude)}
@@ -246,7 +262,7 @@ export function EventTable({
                         {reasons.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {reasons.map((reason) => {
-                              const badge = ANOMALY_META[reason];
+                              const badge = ANOMALY_THEME[reason];
                               return (
                                 <span
                                   key={reason}
@@ -303,10 +319,17 @@ export function EventTable({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+                  onClick={() =>
+                    setVisibleLimit((prev) => prev + UI_LIMITS.tablePageSize)
+                  }
                   className="cursor-pointer rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-zinc-700"
                 >
-                  Show {Math.min(PAGE_SIZE, events.length - visibleEvents.length)} more
+                  Show{' '}
+                  {Math.min(
+                    UI_LIMITS.tablePageSize,
+                    events.length - visibleEvents.length,
+                  )}{' '}
+                  more
                 </button>
                 <button
                   type="button"

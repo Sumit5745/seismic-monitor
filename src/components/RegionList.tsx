@@ -1,13 +1,10 @@
 import { Globe2 } from 'lucide-react';
 import { useState } from 'react';
 import type { EarthquakeEvent } from '../api/types';
+import { UI_LIMITS, type AnomalyReason } from '../lib/constants';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../lib/format';
-import {
-  classifySeverity,
-  type AnomalyReason,
-  type RegionSummary,
-} from '../lib/seismic';
-import { SEVERITY_META } from '../lib/severity';
+import { classifySeverity, type RegionSummary } from '../lib/seismic';
+import { CHART_COLORS, SEVERITY_THEME } from '../lib/theme';
 
 interface RegionListProps {
   events: EarthquakeEvent[];
@@ -18,12 +15,15 @@ interface RegionListProps {
   onSelectEvent: (eventId: string) => void;
 }
 
+const SVG_WIDTH = 360;
+const SVG_HEIGHT = 160;
+
 function projectLonLat(lon: number, lat: number): { x: number; y: number } {
   const clampedLon = Math.max(-180, Math.min(180, lon));
   const clampedLat = Math.max(-85, Math.min(85, lat));
   return {
-    x: clampedLon + 180,
-    y: 90 - clampedLat,
+    x: ((clampedLon + 180) / 360) * SVG_WIDTH,
+    y: ((90 - clampedLat) / 180) * SVG_HEIGHT,
   };
 }
 
@@ -36,7 +36,7 @@ export function RegionList({
   onSelectEvent,
 }: RegionListProps) {
   const [hoveredEvent, setHoveredEvent] = useState<EarthquakeEvent | null>(null);
-  const topRegions = regions.slice(0, 6);
+  const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
   const normalizedQuery = activeRegionQuery.trim().toLowerCase();
 
   return (
@@ -58,25 +58,24 @@ export function RegionList({
 
       <div className="mt-3 overflow-hidden rounded-md border border-zinc-800/80 bg-[#09090b] p-2">
         <svg
-          viewBox="0 0 360 160"
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
           className="h-36 w-full"
           role="img"
           aria-label="Equirectangular epicenter scatter plot"
         >
-          <line x1="0" y1="80" x2="360" y2="80" stroke="#27272a" strokeWidth="0.6" />
-          <line x1="180" y1="0" x2="180" y2="160" stroke="#27272a" strokeWidth="0.6" />
-          <line x1="0" y1="40" x2="360" y2="40" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="0" y1="120" x2="360" y2="120" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="90" y1="0" x2="90" y2="160" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="270" y1="0" x2="270" y2="160" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="0" y1="80" x2={SVG_WIDTH} y2="80" stroke="#27272a" strokeWidth="0.6" />
+          <line x1="180" y1="0" x2="180" y2={SVG_HEIGHT} stroke="#27272a" strokeWidth="0.6" />
+          <line x1="0" y1="40" x2={SVG_WIDTH} y2="40" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="0" y1="120" x2={SVG_WIDTH} y2="120" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="90" y1="0" x2="90" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+          <line x1="270" y1="0" x2="270" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
 
           {events.map((event) => {
             const { x, y } = projectLonLat(event.longitude, event.latitude);
-            const scaledY = (y / 180) * 160;
             const isUnusual = Boolean(anomalyMap[event.id]?.length);
             const isHovered = hoveredEvent?.id === event.id;
             const severity = classifySeverity(event.magnitude);
-            const color = SEVERITY_META[severity].hex;
+            const color = SEVERITY_THEME[severity].hex;
             const mag = event.magnitude ?? 1;
             const radius = Math.max(1.6, Math.min(6.2, mag * 0.95));
 
@@ -85,7 +84,7 @@ export function RegionList({
                 {isUnusual && (
                   <circle
                     cx={x}
-                    cy={scaledY}
+                    cy={y}
                     r={radius + 2}
                     fill="none"
                     stroke={color}
@@ -95,7 +94,7 @@ export function RegionList({
                 )}
                 <circle
                   cx={x}
-                  cy={scaledY}
+                  cy={y}
                   r={isHovered ? radius + 1.2 : radius}
                   fill={color}
                   fillOpacity={isUnusual || isHovered ? 0.95 : 0.6}
@@ -146,7 +145,7 @@ export function RegionList({
               normalizedQuery.length > 0 &&
               item.region.toLowerCase() === normalizedQuery;
             const maxSeverity = classifySeverity(item.maxMagnitude);
-            const severityColor = SEVERITY_META[maxSeverity];
+            const severityTheme = SEVERITY_THEME[maxSeverity];
 
             return (
               <button
@@ -166,7 +165,7 @@ export function RegionList({
                     </span>
                     <span className="font-mono-num shrink-0 text-[11px] text-zinc-400">
                       {item.count} ({item.sharePct.toFixed(0)}%) ·{' '}
-                      <span className={severityColor.textClass}>
+                      <span className={severityTheme.textClass}>
                         M{formatMagnitude(item.maxMagnitude)}
                       </span>
                     </span>
@@ -177,7 +176,9 @@ export function RegionList({
                       style={{
                         width: `${Math.max(4, item.sharePct)}%`,
                         backgroundColor:
-                          item.unusualCount > 0 ? '#f97316' : severityColor.hex,
+                          item.unusualCount > 0
+                            ? CHART_COLORS.unusualBar
+                            : severityTheme.hex,
                       }}
                     />
                   </div>

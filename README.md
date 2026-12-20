@@ -11,6 +11,10 @@ npm install
 npm run dev
 ```
 
+Optional environment variable:
+
+- `VITE_USGS_FEED_URL` — override the default USGS GeoJSON feed endpoint (`all_day.geojson`).
+
 Scripts:
 
 - `npm run dev` — start Vite dev server
@@ -21,37 +25,40 @@ Scripts:
 ## Architecture
 
 ```
-USGS Feed (all_day.geojson)
+USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
        │
        ▼
-  src/api/usgs.ts            fetch + AbortController + 12s timeout + memory/localStorage cache
+  src/api/usgs.ts              fetch + AbortController + timeout + memory/localStorage cache
        │
        ▼
   src/hooks/useEarthquakes.ts  60s polling, stale tracking (>90s or refresh failure)
        │
        ▼
   src/lib/
-    ├── seismic.ts           severity classification, 6h Haversine clustering,
-    │                        anomaly flags, alert summary, buckets, timeline, filters
-    ├── severity.ts          shared severity & anomaly color tokens
-    └── format.ts            region extraction, magnitude/depth/relative-time formatting
+    ├── constants.ts           feed config, anomaly thresholds, UI limits, alert playbook
+    ├── theme.ts               centralized severity, anomaly, alert, and chart color tokens
+    ├── anomalies.ts           severity classification, 6h Haversine clustering, alerts
+    ├── queries.ts             magnitude buckets, 24h timeline, region breakdown, filters
+    ├── format.ts              region extraction, magnitude/depth/relative-time formatting
+    └── seismic.ts             public domain module index
        │
        ▼
   src/components/
-    ├── StatCards            24h count, peak magnitude, latest event, unusual count
-    ├── AlertBanner          live/stale status, anomaly filter pills, flagged event cards
-    ├── MagnitudeChart       Recharts distribution (by severity) & 24h timeline toggle
-    ├── RegionList           coordinate scatter plot + clickable region bars
-    ├── ActionCards          guidance checklist per alert level
-    ├── Filters              region search, magnitude presets, anomaly selector
-    └── EventTable           sortable paginated table with inline event inspector
+    ├── ErrorBoundary          graceful fallback for unexpected render failures
+    ├── StatCards              24h count, peak magnitude, latest event, unusual count
+    ├── AlertBanner            live/stale status, anomaly filter pills, flagged event cards
+    ├── MagnitudeChart         Recharts distribution (by severity) & 24h timeline toggle
+    ├── RegionList             coordinate scatter plot + clickable region bars
+    ├── ActionCards            guidance checklist per alert level
+    ├── Filters                region search, magnitude presets, anomaly selector
+    └── EventTable             sortable paginated table with ref-based row focus & inspector
 ```
 
 ## Decisions
 
-- **Pure domain functions (`src/lib/`)**: Keeping anomaly detection, clustering, bucketing, and sorting outside React lets components stay small and makes behavior straightforward to test in Vitest without mocking timers or DOM state.
-- **Stale-safe client cache**: `fetchEarthquakes` keeps a 45-second fresh cache in memory and `localStorage`. When a 60-second poll fails, the hook retains the last valid dataset, marks it `Stale`, and exposes a retry banner instead of blanking the UI.
-- **Lightweight SVG coordinate plot**: Rather than pulling in Leaflet or Mapbox tiles, `RegionList` plots epicenters directly in SVG alongside clickable regional counts. That keeps the bundle self-contained and resilient offline.
+- **Separated configuration, theme, and domain logic**: Thresholds, polling intervals, and alert copy live in `src/lib/constants.ts` and `src/lib/theme.ts`, while pure analysis (`anomalies.ts`) and view aggregations (`queries.ts`) sit outside React for straightforward unit testing.
+- **Stale-safe client cache**: `fetchEarthquakes` maintains a 45-second fresh cache in memory and `localStorage`. When a 60-second poll fails, the hook retains the last valid dataset, marks it `Stale`, and surfaces a retry banner instead of blanking the UI.
+- **Lightweight SVG coordinate plot**: Plotting epicenters directly in SVG alongside clickable regional breakdown keeps the bundle self-contained and resilient offline without external map tiles.
 - **Distance-based cluster detection**: USGS `place` strings vary across borders, so swarms are detected via Haversine distance (`>= 4` events within `50 km` and `6 hours`).
 
 ## Tradeoffs

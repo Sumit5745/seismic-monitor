@@ -1,5 +1,9 @@
 import { RotateCcw, Search } from 'lucide-react';
-import type { AnomalyFilter, EventFilters } from '../lib/seismic';
+import {
+  isAnomalyFilter,
+  type AnomalyFilter,
+  type EventFilters,
+} from '../lib/seismic';
 
 interface FiltersProps {
   filters: EventFilters;
@@ -9,14 +13,14 @@ interface FiltersProps {
   onReset: () => void;
 }
 
-const MAG_PRESETS: Array<{ label: string; value: number }> = [
+const MAG_PRESETS: ReadonlyArray<{ label: string; value: number }> = [
   { label: 'All', value: 0 },
   { label: 'M 2.5+', value: 2.5 },
   { label: 'M 4.0+', value: 4.0 },
   { label: 'M 5.0+', value: 5.0 },
 ];
 
-const ANOMALY_OPTIONS: Array<{ label: string; value: AnomalyFilter }> = [
+const ANOMALY_OPTIONS: ReadonlyArray<{ label: string; value: AnomalyFilter }> = [
   { label: 'All events', value: 'all' },
   { label: 'Any unusual', value: 'any' },
   { label: 'Strong (M5.0+)', value: 'strong' },
@@ -89,12 +93,11 @@ export function Filters({
         <select
           aria-label="Filter by anomaly type"
           value={filters.anomalyFilter}
-          onChange={(e) =>
-            onChange({
-              ...filters,
-              anomalyFilter: e.target.value as AnomalyFilter,
-            })
-          }
+          onChange={(e) => {
+            if (isAnomalyFilter(e.target.value)) {
+              onChange({ ...filters, anomalyFilter: e.target.value });
+            }
+          }}
           className="cursor-pointer rounded-md border border-zinc-800 bg-[#09090b] px-2.5 py-1.5 text-xs font-medium text-zinc-200 focus:border-zinc-600 focus:outline-none"
         >
           {ANOMALY_OPTIONS.map((opt) => (

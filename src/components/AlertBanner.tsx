@@ -1,13 +1,12 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import {
+  UI_LIMITS,
+  type AlertLevel,
+  type AnomalyReason,
+} from '../lib/constants';
 import { formatMagnitude, formatTimeAgo } from '../lib/format';
-import type {
-  AlertLevel,
-  AlertSummary,
-  AnomalyFilter,
-  AnomalyReason,
-  UnusualEvent,
-} from '../lib/seismic';
-import { ANOMALY_META } from '../lib/severity';
+import type { AlertSummary, AnomalyFilter, UnusualEvent } from '../lib/seismic';
+import { ALERT_LEVEL_THEME, ANOMALY_THEME } from '../lib/theme';
 
 interface AlertBannerProps {
   alertSummary: AlertSummary;
@@ -19,33 +18,19 @@ interface AlertBannerProps {
   onFocusEvent: (eventId: string) => void;
 }
 
-const LEVEL_STYLES: Record<
-  AlertLevel,
-  { accentBar: string; badge: string; icon: typeof Info }
-> = {
-  normal: {
-    accentBar: 'border-l-emerald-500',
-    badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
-    icon: CheckCircle2,
-  },
-  watch: {
-    accentBar: 'border-l-amber-500',
-    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-    icon: Info,
-  },
-  warning: {
-    accentBar: 'border-l-orange-500',
-    badge: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
-    icon: AlertTriangle,
-  },
-  critical: {
-    accentBar: 'border-l-rose-500',
-    badge: 'bg-rose-500/15 text-rose-200 border-rose-500/45',
-    icon: AlertOctagon,
-  },
+const LEVEL_ICONS: Record<AlertLevel, typeof Info> = {
+  normal: CheckCircle2,
+  watch: Info,
+  warning: AlertTriangle,
+  critical: AlertOctagon,
 };
 
-const REASON_ORDER: AnomalyReason[] = ['tsunami', 'strong', 'shallow', 'cluster'];
+const REASON_ORDER: readonly AnomalyReason[] = [
+  'tsunami',
+  'strong',
+  'shallow',
+  'cluster',
+];
 
 export function AlertBanner({
   alertSummary,
@@ -56,15 +41,15 @@ export function AlertBanner({
   onSelectAnomalyFilter,
   onFocusEvent,
 }: AlertBannerProps) {
-  const style = LEVEL_STYLES[alertSummary.level];
-  const Icon = style.icon;
-  const topAnomalies = unusualEvents.slice(0, 4);
+  const theme = ALERT_LEVEL_THEME[alertSummary.level];
+  const Icon = LEVEL_ICONS[alertSummary.level];
+  const topAnomalies = unusualEvents.slice(0, UI_LIMITS.topBannerAnomalies);
   const activeReasons = REASON_ORDER.filter((reason) => reasonCounts[reason] > 0);
 
   return (
     <section
       aria-label="Live alert banner"
-      className={`rounded-lg border border-zinc-800/90 border-l-2 bg-[#111114] p-4 transition-colors duration-200 ${style.accentBar}`}
+      className={`rounded-lg border border-zinc-800/90 border-l-2 bg-[#111114] p-4 transition-colors duration-200 ${theme.accentBorder}`}
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
@@ -81,7 +66,7 @@ export function AlertBanner({
                 {isStale ? 'STALE' : 'LIVE'}
               </span>
               <span
-                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium uppercase ${style.badge}`}
+                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium uppercase ${theme.badge}`}
               >
                 {alertSummary.activeCard.label}
               </span>
@@ -95,7 +80,7 @@ export function AlertBanner({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {activeReasons.map((reason) => {
-            const meta = ANOMALY_META[reason];
+            const meta = ANOMALY_THEME[reason];
             const isSelected = anomalyFilter === reason;
             return (
               <button
@@ -159,7 +144,7 @@ export function AlertBanner({
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
                 {reasons.map((reason) => {
-                  const badge = ANOMALY_META[reason];
+                  const badge = ANOMALY_THEME[reason];
                   return (
                     <span
                       key={reason}

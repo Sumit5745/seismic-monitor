@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { HourlyActivityPoint, MagnitudeBucket } from '../lib/seismic';
-import { SEVERITY_META } from '../lib/severity';
+import { CHART_COLORS, SEVERITY_THEME } from '../lib/theme';
 
 interface MagnitudeChartProps {
   buckets: MagnitudeBucket[];
@@ -36,7 +36,7 @@ function MagnitudeTooltip({ active, payload }: MagnitudeTooltipProps) {
     return null;
   }
 
-  const meta = SEVERITY_META[bucket.severity];
+  const meta = SEVERITY_THEME[bucket.severity];
 
   return (
     <div className="rounded-md border border-zinc-700/90 bg-zinc-950/95 px-3 py-2 text-xs shadow-xl">
@@ -164,31 +164,31 @@ export function MagnitudeChart({
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#27272a"
+                stroke={CHART_COLORS.gridStroke}
                 strokeOpacity={0.5}
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
-                tick={{ fill: '#71717a', fontSize: 11 }}
-                axisLine={{ stroke: '#27272a' }}
+                tick={{ fill: CHART_COLORS.axisTick, fontSize: 11 }}
+                axisLine={{ stroke: CHART_COLORS.gridStroke }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#71717a', fontSize: 11 }}
+                tick={{ fill: CHART_COLORS.axisTick, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
+                cursor={{ fill: CHART_COLORS.cursorFill }}
                 content={<MagnitudeTooltip />}
               />
               <Bar dataKey="count" radius={[3, 3, 0, 0]} animationDuration={300}>
                 {buckets.map((bucket) => (
                   <Cell
                     key={bucket.range}
-                    fill={SEVERITY_META[bucket.severity].hex}
+                    fill={SEVERITY_THEME[bucket.severity].hex}
                   />
                 ))}
               </Bar>
@@ -205,37 +205,37 @@ export function MagnitudeChart({
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#27272a"
+                stroke={CHART_COLORS.gridStroke}
                 strokeOpacity={0.5}
                 vertical={false}
               />
               <XAxis
                 dataKey="hourLabel"
                 interval={3}
-                tick={{ fill: '#71717a', fontSize: 11 }}
-                axisLine={{ stroke: '#27272a' }}
+                tick={{ fill: CHART_COLORS.axisTick, fontSize: 11 }}
+                axisLine={{ stroke: CHART_COLORS.gridStroke }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#71717a', fontSize: 11 }}
+                tick={{ fill: CHART_COLORS.axisTick, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
+                cursor={{ fill: CHART_COLORS.cursorFill }}
                 content={<TimelineTooltip />}
               />
               <Bar
                 dataKey="standardCount"
                 stackId="hourly"
-                fill="#0ea5e9"
+                fill={CHART_COLORS.standardBar}
                 animationDuration={300}
               />
               <Bar
                 dataKey="unusualCount"
                 stackId="hourly"
-                fill="#f97316"
+                fill={CHART_COLORS.unusualBar}
                 radius={[3, 3, 0, 0]}
                 animationDuration={300}
               />
@@ -250,9 +250,9 @@ export function MagnitudeChart({
             {LEGEND_LEVELS.map((level) => (
               <span key={level} className="flex items-center gap-1.5">
                 <span
-                  className={`h-2 w-2 rounded-full ${SEVERITY_META[level].dotClass}`}
+                  className={`h-2 w-2 rounded-full ${SEVERITY_THEME[level].dotClass}`}
                 />
-                {SEVERITY_META[level].label} ({SEVERITY_META[level].rangeLabel})
+                {SEVERITY_THEME[level].label} ({SEVERITY_THEME[level].rangeLabel})
               </span>
             ))}
           </div>

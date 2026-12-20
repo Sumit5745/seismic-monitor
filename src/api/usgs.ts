@@ -1,18 +1,10 @@
+import { FEED_CONFIG } from '../lib/constants';
 import { extractRegion } from '../lib/format';
 import type {
   EarthquakeEvent,
   EarthquakeFeedResult,
   UsgsAlertLevel,
-  UsgsFeature,
-  UsgsGeoJsonResponse,
 } from './types';
-
-export const USGS_ALL_DAY_ENDPOINT =
-  'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson';
-
-const CACHE_KEY = 'seismic_monitor_usgs_all_day_v1';
-const CACHE_FRESH_MS = 45_000;
-const REQUEST_TIMEOUT_MS = 12_000;
 
 export type ApiErrorCode =
   | 'ABORTED'
@@ -54,6 +46,22 @@ function isUsgsAlert(value: unknown): value is UsgsAlertLevel {
   );
 }
 
+function isNormalizedEvent(value: unknown): value is EarthquakeEvent {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.id === 'string' &&
+    typeof value.place === 'string' &&
+    typeof value.region === 'string' &&
+    typeof value.time === 'number' &&
+    typeof value.longitude === 'number' &&
+    typeof value.latitude === 'number' &&
+    typeof value.depthKm === 'number' &&
+    typeof value.tsunami === 'boolean'
+  );
+}
+
 function normalizeFeature(raw: unknown): EarthquakeEvent | null {
   if (!isRecord(raw) || raw.type !== 'Feature' || typeof raw.id !== 'string') {
     return null;
@@ -87,7 +95,8 @@ function normalizeFeature(raw: unknown): EarthquakeEvent | null {
 
   return {
     id: raw.id,
-    magnitude: typeof props.mag === 'number' && Number.isFinite(props.mag) ? props.mag : null,
+    magnitude:
+      typeof props.mag === 'number' && Number.isFinite(props.mag) ? props.mag : null,
     place,
     region: extractRegion(place),
     time: props.time,
@@ -116,8 +125,7 @@ export function parseUsgsPayload(payload: unknown): {
     );
   }
 
-  const typedPayload = payload as Partial<UsgsGeoJsonResponse>;
-  if (!Array.isArray(typedPayload.features)) {
+  if (!Array.isArray(payload.features)) {
     throw new EarthquakeApiError(
       'Unexpected USGS feed format: features array missing',
       'INVALID_PAYLOAD',
@@ -125,7 +133,7 @@ export function parseUsgsPayload(payload: unknown): {
   }
 
   const events: EarthquakeEvent[] = [];
-  for (const feature of typedPayload.features as UsgsFeature[]) {
+  for (const feature of payload.features) {
     const normalized = normalizeFeature(feature);
     if (normalized) {
       events.push(normalized);
@@ -135,8 +143,8 @@ export function parseUsgsPayload(payload: unknown): {
   events.sort((a, b) => b.time - a.time);
 
   const generatedAt =
-    isRecord(typedPayload.metadata) && typeof typedPayload.metadata.generated === 'number'
-      ? typedPayload.metadata.generated
+    isRecord(payload.metadata) && typeof payload.metadata.generated === 'number'
+      ? payload.metadata.generated
       : Date.now();
 
   return { events, generatedAt };
@@ -151,7 +159,7 @@ export function readCachedEarthquakes(): CacheEntry | null {
     if (typeof window === 'undefined' || !window.localStorage) {
       return null;
     }
-    const raw = window.localStorage.getItem(CACHE_KEY);
+    const raw = window.localStorage.getItem(FEED_CONFIG.cacheKey);
     if (!raw) {
       return null;
     }
@@ -164,8 +172,10 @@ export function readCachedEarthquakes(): CacheEntry | null {
     ) {
       return null;
     }
+
+    const validEvents = parsed.events.filter(isNormalizedEvent);
     const entry: CacheEntry = {
-      events: parsed.events as EarthquakeEvent[],
+      events: validEvents,
       generatedAt: parsed.generatedAt,
       fetchedAt: parsed.fetchedAt,
     };
@@ -180,7 +190,7 @@ function writeCachedEarthquakes(entry: CacheEntry): void {
   memoryCache = entry;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
+      window.localStorage.setItem(FEED_CONFIG.cacheKey, JSON.stringify(entry));
     }
   } catch {
     // Storage quota or private mode unavailable
@@ -199,7 +209,7 @@ export async function fetchEarthquakes(
 
   if (!bypassCache) {
     const cached = readCachedEarthquakes();
-    if (cached && Date.now() - cached.fetchedAt < CACHE_FRESH_MS) {
+    if (cached && Date.now() - cached.fetchedAt < FEED_CONFIG.cacheFreshMs) {
       return {
         ...cached,
         source: 'cache',
@@ -224,10 +234,10 @@ export async function fetchEarthquakes(
   const timeoutId = globalThis.setTimeout(() => {
     timedOut = true;
     requestController.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, FEED_CONFIG.requestTimeoutMs);
 
   try {
-    const response = await fetch(USGS_ALL_DAY_ENDPOINT, {
+    const response = await fetch(FEED_CONFIG.endpoint, {
       signal: requestController.signal,
       headers: {
         Accept: 'application/json',
@@ -261,7 +271,7 @@ export async function fetchEarthquakes(
     }
     if (timedOut) {
       throw new EarthquakeApiError(
-        'USGS request timed out after 12 seconds',
+        'USGS request timed out',
         'TIMEOUT',
       );
     }

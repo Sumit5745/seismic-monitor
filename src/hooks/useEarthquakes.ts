@@ -5,9 +5,7 @@ import {
   fetchEarthquakes,
   readCachedEarthquakes,
 } from '../api/usgs';
-
-const POLL_INTERVAL_MS = 60_000;
-const STALE_THRESHOLD_MS = 90_000;
+import { FEED_CONFIG } from '../lib/constants';
 
 export interface UseEarthquakesResult {
   events: EarthquakeEvent[];
@@ -21,28 +19,42 @@ export interface UseEarthquakesResult {
   refresh: () => void;
 }
 
-export function useEarthquakes(): UseEarthquakesResult {
-  const initialCache = readCachedEarthquakes();
+interface FeedState {
+  events: EarthquakeEvent[];
+  generatedAt: number | null;
+  lastUpdated: number | null;
+  source: 'live' | 'cache' | null;
+}
 
-  const [events, setEvents] = useState<EarthquakeEvent[]>(
-    () => initialCache?.events ?? [],
+function createInitialFeedState(): FeedState {
+  const cached = readCachedEarthquakes();
+  if (!cached) {
+    return {
+      events: [],
+      generatedAt: null,
+      lastUpdated: null,
+      source: null,
+    };
+  }
+  return {
+    events: cached.events,
+    generatedAt: cached.generatedAt,
+    lastUpdated: cached.fetchedAt,
+    source: 'cache',
+  };
+}
+
+export function useEarthquakes(): UseEarthquakesResult {
+  const [feed, setFeed] = useState<FeedState>(createInitialFeedState);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => feed.lastUpdated === null,
   );
-  const [generatedAt, setGeneratedAt] = useState<number | null>(
-    () => initialCache?.generatedAt ?? null,
-  );
-  const [lastUpdated, setLastUpdated] = useState<number | null>(
-    () => initialCache?.fetchedAt ?? null,
-  );
-  const [source, setSource] = useState<'live' | 'cache' | null>(() =>
-    initialCache ? 'cache' : null,
-  );
-  const [isLoading, setIsLoading] = useState<boolean>(() => !initialCache);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const activeControllerRef = useRef<AbortController | null>(null);
-  const hasDataRef = useRef<boolean>(Boolean(initialCache));
+  const hasDataRef = useRef<boolean>(feed.lastUpdated !== null);
 
   const executeFetch = useCallback(async (bypassCache: boolean) => {
     activeControllerRef.current?.abort();
@@ -58,10 +70,12 @@ export function useEarthquakes(): UseEarthquakesResult {
         return;
       }
       hasDataRef.current = true;
-      setEvents(result.events);
-      setGeneratedAt(result.generatedAt);
-      setLastUpdated(result.fetchedAt);
-      setSource(result.source);
+      setFeed({
+        events: result.events,
+        generatedAt: result.generatedAt,
+        lastUpdated: result.fetchedAt,
+        source: result.source,
+      });
       setError(null);
       setNowMs(Date.now());
     } catch (err: unknown) {
@@ -91,11 +105,11 @@ export function useEarthquakes(): UseEarthquakesResult {
         setIsRefreshing(true);
       }
       void executeFetch(true);
-    }, POLL_INTERVAL_MS);
+    }, FEED_CONFIG.pollIntervalMs);
 
     const clockId = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 15_000);
+    }, FEED_CONFIG.clockTickMs);
 
     return () => {
       window.clearTimeout(initialKickoff);
@@ -115,14 +129,14 @@ export function useEarthquakes(): UseEarthquakesResult {
   }, [executeFetch]);
 
   const isStale =
-    lastUpdated !== null &&
-    (nowMs - lastUpdated > STALE_THRESHOLD_MS || error !== null);
+    feed.lastUpdated !== null &&
+    (nowMs - feed.lastUpdated > FEED_CONFIG.staleThresholdMs || error !== null);
 
   return {
-    events,
-    generatedAt,
-    lastUpdated,
-    source,
+    events: feed.events,
+    generatedAt: feed.generatedAt,
+    lastUpdated: feed.lastUpdated,
+    source: feed.source,
     isLoading,
     isRefreshing,
     isStale,
