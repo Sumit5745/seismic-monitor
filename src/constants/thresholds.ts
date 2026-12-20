@@ -34,8 +34,8 @@ export const UI_LIMITS = {
   mapZoomSteps: [1, 1.5, 2.25] as const,
   mapViewport: {
     width: 720,
-    height: 340,
-    padding: 8,
+    height: 320,
+    padding: 0,
   },
 } as const;
 

@@ -153,20 +153,20 @@ export const MAP_PRESETS: ReadonlyArray<MapPresetConfig> = [
   {
     id: MAP_PRESET_ID.PACIFIC,
     label: 'Pacific Ring',
-    rotate: [-165, -5, 0],
+    rotate: [-165, 0, 0],
     scaleMultiplier: 1.15,
   },
   {
     id: MAP_PRESET_ID.AMERICAS,
     label: 'Americas',
     rotate: [85, -10, 0],
-    scaleMultiplier: 1.35,
+    scaleMultiplier: 1.4,
   },
   {
     id: MAP_PRESET_ID.EMEA,
     label: 'Eurasia',
-    rotate: [-30, -25, 0],
-    scaleMultiplier: 1.35,
+    rotate: [-30, -22, 0],
+    scaleMultiplier: 1.4,
   },
 ];
 

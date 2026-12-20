@@ -195,11 +195,6 @@ export function App() {
                 </div>
               </div>
 
-              <ActionCards
-                activeLevel={alertSummary.level}
-                cards={alertSummary.allCards}
-              />
-
               <Filters
                 filters={filters}
                 matchedCount={filteredEvents.length}
@@ -217,6 +212,11 @@ export function App() {
                 onSelectEvent={handleSelectTableRow}
                 onSortChange={toggleSort}
                 onResetFilters={handleResetFilters}
+              />
+
+              <ActionCards
+                activeLevel={alertSummary.level}
+                cards={alertSummary.allCards}
               />
             </div>
           )}
