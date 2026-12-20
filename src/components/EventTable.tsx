@@ -1,12 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { EarthquakeEvent } from '../api/types';
 import { UI_LIMITS, type AnomalyReason } from '../lib/constants';
@@ -17,13 +9,14 @@ import {
   formatTimeAgo,
 } from '../lib/format';
 import {
-  buildPageItems,
   classifySeverity,
   getPaginationRange,
   type EventSort,
   type SortField,
 } from '../lib/seismic';
 import { ANOMALY_THEME, SEVERITY_THEME } from '../lib/theme';
+import { EventInspector } from './table/EventInspector';
+import { TablePagination } from './table/TablePagination';
 
 interface EventTableProps {
   events: EarthquakeEvent[];
@@ -34,6 +27,16 @@ interface EventTableProps {
   onSelectEvent: (eventId: string | null) => void;
   onSortChange: (field: SortField) => void;
   onResetFilters: () => void;
+}
+
+function getAriaSort(
+  field: SortField,
+  sort: EventSort,
+): 'ascending' | 'descending' | 'none' {
+  if (sort.field !== field) {
+    return 'none';
+  }
+  return sort.direction === 'asc' ? 'ascending' : 'descending';
 }
 
 function SortIcon({
@@ -72,7 +75,6 @@ export function EventTable({
     currentPage,
     pageSize,
   );
-  const pageItems = buildPageItems(safePage, totalPages);
   const visibleEvents = events.slice(startIndex, endIndex);
   const selectedEvent = focusedEventId
     ? events.find((item) => item.id === focusedEventId) ?? null
@@ -119,7 +121,7 @@ export function EventTable({
           </h2>
           <p className="font-mono-num text-xs text-zinc-500">
             {events.length > 0
-              ? `Showing ${startIndex + 1}–${endIndex} of ${events.length} events · click any row to inspect`
+              ? `Showing ${startIndex + 1}–${endIndex} of ${events.length} events · click or press Enter on any row`
               : '0 matching events'}
           </p>
         </div>
@@ -150,40 +152,10 @@ export function EventTable({
       </div>
 
       {selectedEvent && (
-        <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/70 px-4 py-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono-num rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-semibold text-zinc-100">
-              M {formatMagnitude(selectedEvent.magnitude)}
-            </span>
-            <span className="font-medium text-zinc-100">{selectedEvent.place}</span>
-            <span className="font-mono-num text-zinc-400">
-              {selectedEvent.latitude.toFixed(3)}°, {selectedEvent.longitude.toFixed(3)}° ·{' '}
-              {formatDepth(selectedEvent.depthKm)} depth · sig {selectedEvent.significance}
-              {selectedEvent.felt !== null ? ` · ${selectedEvent.felt} felt` : ''}
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            {selectedEvent.url && (
-              <a
-                href={selectedEvent.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-sky-400 hover:text-sky-300"
-              >
-                Open USGS report
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => onSelectEvent(null)}
-              aria-label="Close event inspector"
-              className="cursor-pointer rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        <EventInspector
+          event={selectedEvent}
+          onClose={() => onSelectEvent(null)}
+        />
       )}
 
       {visibleEvents.length === 0 ? (
@@ -208,7 +180,11 @@ export function EventTable({
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-zinc-800/80 bg-[#0c0c0e] text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
-                  <th className="w-24 px-4 py-2.5">
+                  <th
+                    scope="col"
+                    aria-sort={getAriaSort('magnitude', sort)}
+                    className="w-24 px-4 py-2.5"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -221,7 +197,11 @@ export function EventTable({
                       <SortIcon field="magnitude" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="px-4 py-2.5">
+                  <th
+                    scope="col"
+                    aria-sort={getAriaSort('place', sort)}
+                    className="px-4 py-2.5"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -234,7 +214,11 @@ export function EventTable({
                       <SortIcon field="place" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="w-28 px-4 py-2.5 text-right">
+                  <th
+                    scope="col"
+                    aria-sort={getAriaSort('depth', sort)}
+                    className="w-28 px-4 py-2.5 text-right"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -247,8 +231,14 @@ export function EventTable({
                       <SortIcon field="depth" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="w-44 px-4 py-2.5">Flags</th>
-                  <th className="w-40 px-4 py-2.5 text-right">
+                  <th scope="col" className="w-44 px-4 py-2.5">
+                    Flags
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={getAriaSort('time', sort)}
+                    className="w-40 px-4 py-2.5 text-right"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -261,7 +251,9 @@ export function EventTable({
                       <SortIcon field="time" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="w-20 px-4 py-2.5 text-right">USGS</th>
+                  <th scope="col" className="w-20 px-4 py-2.5 text-right">
+                    USGS
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
@@ -275,25 +267,33 @@ export function EventTable({
                   const isFocused = focusedEventId === event.id;
 
                   let rowClass =
-                    'scroll-mt-20 cursor-pointer transition-colors duration-150 hover:bg-zinc-900/70';
+                    'scroll-mt-20 cursor-pointer transition-colors duration-150 hover:bg-zinc-900/70 focus:bg-zinc-900/70 focus:outline-none';
                   if (isFocused) {
                     rowClass =
-                      'scroll-mt-20 cursor-pointer bg-zinc-800/75 ring-1 ring-inset ring-sky-500/50 transition-colors duration-150';
+                      'scroll-mt-20 cursor-pointer bg-zinc-800/75 ring-1 ring-inset ring-sky-500/50 transition-colors duration-150 focus:outline-none';
                   } else if (isCritical) {
                     rowClass =
-                      'scroll-mt-20 cursor-pointer border-l-2 border-l-rose-500 bg-rose-950/15 transition-colors duration-150 hover:bg-rose-950/25';
+                      'scroll-mt-20 cursor-pointer border-l-2 border-l-rose-500 bg-rose-950/15 transition-colors duration-150 hover:bg-rose-950/25 focus:outline-none';
                   } else if (isUnusual) {
                     rowClass =
-                      'scroll-mt-20 cursor-pointer border-l-2 border-l-orange-500 bg-orange-950/10 transition-colors duration-150 hover:bg-orange-950/20';
+                      'scroll-mt-20 cursor-pointer border-l-2 border-l-orange-500 bg-orange-950/10 transition-colors duration-150 hover:bg-orange-950/20 focus:outline-none';
                   }
 
                   return (
                     <tr
                       key={event.id}
                       ref={setRowRef(event.id)}
+                      tabIndex={0}
+                      aria-selected={isFocused}
                       onClick={() =>
                         onSelectEvent(isFocused ? null : event.id)
                       }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectEvent(isFocused ? null : event.id);
+                        }
+                      }}
                       className={rowClass}
                     >
                       <td className="px-4 py-2.5 whitespace-nowrap">
@@ -372,65 +372,11 @@ export function EventTable({
             </table>
           </div>
 
-          {totalPages > 1 && (
-            <nav
-              aria-label="Event table pagination"
-              className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 bg-[#0c0c0e] px-4 py-2.5 text-xs"
-            >
-              <span className="font-mono-num text-zinc-500">
-                Page {safePage} of {totalPages}
-              </span>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage(safePage - 1)}
-                  aria-label="Previous page"
-                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Prev
-                </button>
-
-                {pageItems.map((item, idx) =>
-                  item === 'ellipsis' ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1.5 text-zinc-600 select-none"
-                    >
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setCurrentPage(item)}
-                      aria-current={item === safePage ? 'page' : undefined}
-                      className={`font-mono-num h-7 min-w-[1.75rem] cursor-pointer rounded border px-2 transition ${
-                        item === safePage
-                          ? 'border-zinc-600 bg-zinc-800 font-semibold text-zinc-100'
-                          : 'border-transparent text-zinc-400 hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage(safePage + 1)}
-                  aria-label="Next page"
-                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </nav>
-          )}
+          <TablePagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </>
       )}
     </section>
