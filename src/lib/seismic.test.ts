@@ -8,6 +8,7 @@ import {
 } from './format';
 import {
   aggregateRegions,
+  buildHourlyTimeline,
   buildMagnitudeBuckets,
   classifySeverity,
   deriveAlertSummary,
@@ -96,6 +97,12 @@ describe('detectAnomalies', () => {
     expect(result.anomalyMap['strong-shallow']).toEqual(['strong', 'shallow']);
     expect(result.anomalyMap['tsunami-hit']).toEqual(['tsunami', 'strong']);
     expect(result.unusualEvents[0]?.event.id).toBe('tsunami-hit');
+    expect(result.reasonCounts).toEqual({
+      tsunami: 1,
+      strong: 2,
+      shallow: 1,
+      cluster: 0,
+    });
   });
 
   it('detects spatial-temporal clusters of 4+ events within 50 km and 6h', () => {
@@ -118,6 +125,7 @@ describe('detectAnomalies', () => {
 
     expect(result.clusters).toHaveLength(1);
     expect(result.clusters[0]?.count).toBe(4);
+    expect(result.reasonCounts.cluster).toBe(4);
     expect(result.anomalyMap['s1']).toContain('cluster');
     expect(result.anomalyMap['far']).toBeUndefined();
   });
@@ -172,8 +180,8 @@ describe('deriveAlertSummary', () => {
   });
 });
 
-describe('aggregations, filtering, and sorting', () => {
-  it('buckets magnitudes and tracks unusual counts per bucket', () => {
+describe('aggregations, timeline, filtering, and sorting', () => {
+  it('buckets magnitudes with severity tags and unusual counts', () => {
     const events = [
       makeEvent({ id: 'b1', magnitude: 0.8 }),
       makeEvent({ id: 'b2', magnitude: 2.4 }),
@@ -184,8 +192,26 @@ describe('aggregations, filtering, and sorting', () => {
     const buckets = buildMagnitudeBuckets(events, anomalyMap);
 
     expect(buckets.find((b) => b.range === '<1.0')?.count).toBe(1);
+    expect(buckets.find((b) => b.range === '4.0-4.9')?.severity).toBe('moderate');
     expect(buckets.find((b) => b.range === '4.0-4.9')?.unusualCount).toBe(1);
     expect(buckets.find((b) => b.range === '5.0+')?.unusualCount).toBe(1);
+  });
+
+  it('builds a 24-hour hourly timeline with counts and peak magnitude', () => {
+    const nowMs = Math.floor(1_700_000_000_000 / 3_600_000) * 3_600_000 + 30 * 60_000;
+    const events = [
+      makeEvent({ id: 'h1', magnitude: 2.3, time: nowMs - 10 * 60_000 }),
+      makeEvent({ id: 'h2', magnitude: 5.1, depthKm: 25, time: nowMs - 20 * 60_000 }),
+      makeEvent({ id: 'h3', magnitude: 1.4, time: nowMs - 3 * 3_600_000 }),
+    ];
+    const { anomalyMap } = detectAnomalies(events);
+    const timeline = buildHourlyTimeline(events, anomalyMap, nowMs);
+
+    expect(timeline).toHaveLength(24);
+    expect(timeline[23]?.count).toBe(2);
+    expect(timeline[23]?.unusualCount).toBe(1);
+    expect(timeline[23]?.maxMagnitude).toBe(5.1);
+    expect(timeline[20]?.count).toBe(1);
   });
 
   it('aggregates regions sorted by frequency', () => {
@@ -202,28 +228,36 @@ describe('aggregations, filtering, and sorting', () => {
     expect(regions[1]?.region).toBe('Alaska');
   });
 
-  it('filters by magnitude, region query, unusual flag, and sorts', () => {
+  it('filters by magnitude, region query, specific anomaly reason, and sorts', () => {
     const events = [
-      makeEvent({ id: 'f1', magnitude: 1.9, region: 'California', place: 'Cobb, CA', time: 100 }),
+      makeEvent({ id: 'f1', magnitude: 1.9, region: 'California', place: 'Cobb, CA', depthKm: 4, time: 100 }),
       makeEvent({ id: 'f2', magnitude: 4.4, depthKm: 5, region: 'Japan', place: 'Honshu, Japan', time: 200 }),
       makeEvent({ id: 'f3', magnitude: 5.1, depthKm: 30, region: 'Chile', place: 'Coquimbo, Chile', time: 300 }),
     ];
     const { anomalyMap } = detectAnomalies(events);
 
-    const filtered = filterAndSortEvents(
+    const shallowJapan = filterAndSortEvents(
       events,
-      { minMagnitude: 4.0, regionQuery: 'japan', onlyUnusual: true },
+      { minMagnitude: 4.0, regionQuery: 'japan', anomalyFilter: 'shallow' },
       { field: 'magnitude', direction: 'desc' },
       anomalyMap,
     );
-    expect(filtered.map((e) => e.id)).toEqual(['f2']);
+    expect(shallowJapan.map((e) => e.id)).toEqual(['f2']);
 
-    const sortedByMag = filterAndSortEvents(
+    const anyUnusual = filterAndSortEvents(
       events,
-      { minMagnitude: 0, regionQuery: '', onlyUnusual: false },
-      { field: 'magnitude', direction: 'asc' },
+      { minMagnitude: 0, regionQuery: '', anomalyFilter: 'any' },
+      { field: 'depth', direction: 'desc' },
       anomalyMap,
     );
-    expect(sortedByMag.map((e) => e.id)).toEqual(['f1', 'f2', 'f3']);
+    expect(anyUnusual.map((e) => e.id)).toEqual(['f3', 'f2']);
+
+    const sortedByPlace = filterAndSortEvents(
+      events,
+      { minMagnitude: 0, regionQuery: '', anomalyFilter: 'all' },
+      { field: 'place', direction: 'asc' },
+      anomalyMap,
+    );
+    expect(sortedByPlace.map((e) => e.id)).toEqual(['f1', 'f3', 'f2']);
   });
 });

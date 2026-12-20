@@ -1,12 +1,22 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { formatMagnitude, formatTimeAgo } from '../lib/format';
-import type { AlertLevel, AlertSummary, AnomalyReason, UnusualEvent } from '../lib/seismic';
+import type {
+  AlertLevel,
+  AlertSummary,
+  AnomalyFilter,
+  AnomalyReason,
+  UnusualEvent,
+} from '../lib/seismic';
+import { ANOMALY_META } from '../lib/severity';
 
 interface AlertBannerProps {
   alertSummary: AlertSummary;
   unusualEvents: UnusualEvent[];
-  onlyUnusual: boolean;
-  onToggleUnusual: () => void;
+  reasonCounts: Record<AnomalyReason, number>;
+  anomalyFilter: AnomalyFilter;
+  isStale: boolean;
+  onSelectAnomalyFilter: (filter: AnomalyFilter) => void;
+  onFocusEvent: (eventId: string) => void;
 }
 
 const LEVEL_STYLES: Record<
@@ -35,45 +45,41 @@ const LEVEL_STYLES: Record<
   },
 };
 
-const REASON_BADGE: Record<AnomalyReason, { label: string; className: string }> = {
-  tsunami: {
-    label: 'Tsunami',
-    className: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-  },
-  strong: {
-    label: 'M5.0+ Strong',
-    className: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-  },
-  shallow: {
-    label: 'Shallow',
-    className: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  },
-  cluster: {
-    label: 'Cluster',
-    className: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-  },
-};
+const REASON_ORDER: AnomalyReason[] = ['tsunami', 'strong', 'shallow', 'cluster'];
 
 export function AlertBanner({
   alertSummary,
   unusualEvents,
-  onlyUnusual,
-  onToggleUnusual,
+  reasonCounts,
+  anomalyFilter,
+  isStale,
+  onSelectAnomalyFilter,
+  onFocusEvent,
 }: AlertBannerProps) {
   const style = LEVEL_STYLES[alertSummary.level];
   const Icon = style.icon;
   const topAnomalies = unusualEvents.slice(0, 4);
+  const activeReasons = REASON_ORDER.filter((reason) => reasonCounts[reason] > 0);
 
   return (
     <section
-      aria-label="Anomaly alert summary"
+      aria-label="Live alert banner"
       className={`rounded-xl border p-4 sm:p-5 ${style.container}`}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <Icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-100" aria-hidden="true" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-slate-200">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isStale ? 'bg-amber-400' : 'animate-pulse bg-emerald-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                {isStale ? 'STALE' : 'LIVE'}
+              </span>
               <span
                 className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tracking-wide uppercase ${style.badge}`}
               >
@@ -87,36 +93,63 @@ export function AlertBanner({
           </div>
         </div>
 
-        {unusualEvents.length > 0 && (
-          <button
-            type="button"
-            onClick={onToggleUnusual}
-            className={`shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              onlyUnusual
-                ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
-                : 'border-slate-700 bg-slate-900/80 text-slate-200 hover:border-slate-600'
-            }`}
-          >
-            {onlyUnusual
-              ? 'Showing unusual events'
-              : `Filter ${unusualEvents.length} unusual`}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeReasons.map((reason) => {
+            const meta = ANOMALY_META[reason];
+            const isSelected = anomalyFilter === reason;
+            return (
+              <button
+                key={reason}
+                type="button"
+                onClick={() =>
+                  onSelectAnomalyFilter(isSelected ? 'all' : reason)
+                }
+                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  isSelected
+                    ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                    : `${meta.badgeClass} hover:opacity-90`
+                }`}
+              >
+                {meta.label}: {reasonCounts[reason]}
+              </button>
+            );
+          })}
+
+          {unusualEvents.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                onSelectAnomalyFilter(anomalyFilter === 'any' ? 'all' : 'any')
+              }
+              className={`shrink-0 cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition ${
+                anomalyFilter === 'any'
+                  ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                  : 'border-slate-700 bg-slate-900/80 text-slate-200 hover:border-slate-600'
+              }`}
+            >
+              {anomalyFilter === 'any'
+                ? 'Showing all unusual'
+                : `View all ${unusualEvents.length} unusual`}
+            </button>
+          )}
+        </div>
       </div>
 
       {topAnomalies.length > 0 && (
         <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {topAnomalies.map(({ event, reasons }) => (
-            <div
+            <button
               key={event.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2.5"
+              type="button"
+              onClick={() => onFocusEvent(event.id)}
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-slate-800/80 bg-slate-950/70 px-3 py-2.5 text-left transition hover:border-orange-500/50 hover:bg-slate-900/90"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold tabular-nums text-slate-100">
+                  <span className="text-sm font-semibold tabular-nums text-orange-300">
                     M {formatMagnitude(event.magnitude)}
                   </span>
-                  <span className="truncate text-sm text-slate-200">
+                  <span className="truncate text-sm text-slate-100">
                     {event.place}
                   </span>
                 </div>
@@ -126,18 +159,18 @@ export function AlertBanner({
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
                 {reasons.map((reason) => {
-                  const badge = REASON_BADGE[reason];
+                  const badge = ANOMALY_META[reason];
                   return (
                     <span
                       key={reason}
-                      className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                      className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
                     >
                       {badge.label}
                     </span>
                   );
                 })}
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}

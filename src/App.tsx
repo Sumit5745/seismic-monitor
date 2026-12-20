@@ -1,6 +1,7 @@
 import { AlertCircle, Radio, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ActionCards } from './components/ActionCards';
+import { ActivityTimelineChart } from './components/ActivityTimelineChart';
 import { AlertBanner } from './components/AlertBanner';
 import { DashboardSkeleton } from './components/DashboardSkeleton';
 import { EventTable } from './components/EventTable';
@@ -12,10 +13,12 @@ import { useEarthquakes } from './hooks/useEarthquakes';
 import { formatClockTime, formatTimeAgo } from './lib/format';
 import {
   aggregateRegions,
+  buildHourlyTimeline,
   buildMagnitudeBuckets,
   deriveAlertSummary,
   detectAnomalies,
   filterAndSortEvents,
+  type AnomalyFilter,
   type EventFilters,
   type EventSort,
   type SortField,
@@ -24,7 +27,7 @@ import {
 const DEFAULT_FILTERS: EventFilters = {
   minMagnitude: 0,
   regionQuery: '',
-  onlyUnusual: false,
+  anomalyFilter: 'all',
 };
 
 const DEFAULT_SORT: EventSort = {
@@ -46,6 +49,7 @@ export function App() {
 
   const [filters, setFilters] = useState<EventFilters>(DEFAULT_FILTERS);
   const [sort, setSort] = useState<EventSort>(DEFAULT_SORT);
+  const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
 
   const anomalyAnalysis = useMemo(() => detectAnomalies(events), [events]);
 
@@ -67,6 +71,11 @@ export function App() {
 
   const magnitudeBuckets = useMemo(
     () => buildMagnitudeBuckets(filteredEvents, anomalyAnalysis.anomalyMap),
+    [filteredEvents, anomalyAnalysis.anomalyMap],
+  );
+
+  const hourlyTimeline = useMemo(
+    () => buildHourlyTimeline(filteredEvents, anomalyAnalysis.anomalyMap),
     [filteredEvents, anomalyAnalysis.anomalyMap],
   );
 
@@ -92,6 +101,7 @@ export function App() {
 
   const handleResetFilters = () => {
     setFilters(DEFAULT_FILTERS);
+    setFocusedEventId(null);
   };
 
   const handleSelectRegion = (region: string) => {
@@ -101,11 +111,25 @@ export function App() {
     }));
   };
 
-  const handleToggleUnusual = () => {
+  const handleSelectAnomalyFilter = (anomalyFilter: AnomalyFilter) => {
     setFilters((prev) => ({
       ...prev,
-      onlyUnusual: !prev.onlyUnusual,
+      anomalyFilter,
     }));
+  };
+
+  const handleFocusEvent = (eventId: string) => {
+    setFocusedEventId(eventId);
+    setFilters((prev) => ({
+      ...prev,
+      minMagnitude: 0,
+      regionQuery: '',
+      anomalyFilter: 'any',
+    }));
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(`event-row-${eventId}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   };
 
   return (
@@ -222,8 +246,11 @@ export function App() {
             <AlertBanner
               alertSummary={alertSummary}
               unusualEvents={anomalyAnalysis.unusualEvents}
-              onlyUnusual={filters.onlyUnusual}
-              onToggleUnusual={handleToggleUnusual}
+              reasonCounts={anomalyAnalysis.reasonCounts}
+              anomalyFilter={filters.anomalyFilter}
+              isStale={isStale}
+              onSelectAnomalyFilter={handleSelectAnomalyFilter}
+              onFocusEvent={handleFocusEvent}
             />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -234,15 +261,20 @@ export function App() {
                 />
               </div>
               <div className="lg:col-span-6">
-                <RegionList
-                  events={filteredEvents}
-                  regions={regions}
-                  anomalyMap={anomalyAnalysis.anomalyMap}
-                  activeRegionQuery={filters.regionQuery}
-                  onSelectRegion={handleSelectRegion}
+                <ActivityTimelineChart
+                  timeline={hourlyTimeline}
+                  totalEvents={filteredEvents.length}
                 />
               </div>
             </div>
+
+            <RegionList
+              events={filteredEvents}
+              regions={regions}
+              anomalyMap={anomalyAnalysis.anomalyMap}
+              activeRegionQuery={filters.regionQuery}
+              onSelectRegion={handleSelectRegion}
+            />
 
             <ActionCards
               activeLevel={alertSummary.level}
@@ -251,6 +283,8 @@ export function App() {
 
             <Filters
               filters={filters}
+              matchedCount={filteredEvents.length}
+              totalCount={events.length}
               onChange={setFilters}
               onReset={handleResetFilters}
             />
@@ -259,6 +293,7 @@ export function App() {
               events={filteredEvents}
               anomalyMap={anomalyAnalysis.anomalyMap}
               sort={sort}
+              focusedEventId={focusedEventId}
               onSortChange={handleSortChange}
               onResetFilters={handleResetFilters}
             />

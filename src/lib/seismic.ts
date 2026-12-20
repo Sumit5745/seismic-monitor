@@ -26,6 +26,7 @@ export interface AnomalyAnalysis {
   unusualEvents: UnusualEvent[];
   clusters: ClusterGroup[];
   anomalyMap: Record<string, AnomalyReason[]>;
+  reasonCounts: Record<AnomalyReason, number>;
 }
 
 export interface ActionCard {
@@ -47,8 +48,16 @@ export interface AlertSummary {
 export interface MagnitudeBucket {
   range: string;
   label: string;
+  severity: SeverityLevel;
   count: number;
   unusualCount: number;
+}
+
+export interface HourlyActivityPoint {
+  hourLabel: string;
+  count: number;
+  unusualCount: number;
+  maxMagnitude: number;
 }
 
 export interface RegionSummary {
@@ -64,11 +73,12 @@ export interface RegionSummary {
 
 export type SortField = 'time' | 'magnitude' | 'depth' | 'place';
 export type SortDirection = 'asc' | 'desc';
+export type AnomalyFilter = 'all' | 'any' | AnomalyReason;
 
 export interface EventFilters {
   minMagnitude: number;
   regionQuery: string;
-  onlyUnusual: boolean;
+  anomalyFilter: AnomalyFilter;
 }
 
 export interface EventSort {
@@ -196,15 +206,23 @@ export function detectAnomalies(events: EarthquakeEvent[]): AnomalyAnalysis {
   const { clusters, clusteredIds } = findSpatialClusters(events);
   const anomalyMap: Record<string, AnomalyReason[]> = {};
   const unusualEvents: UnusualEvent[] = [];
+  const reasonCounts: Record<AnomalyReason, number> = {
+    tsunami: 0,
+    strong: 0,
+    shallow: 0,
+    cluster: 0,
+  };
 
   for (const event of events) {
     const reasons: AnomalyReason[] = [];
 
     if (event.tsunami) {
       reasons.push('tsunami');
+      reasonCounts.tsunami += 1;
     }
     if (event.magnitude !== null && event.magnitude >= 5.0) {
       reasons.push('strong');
+      reasonCounts.strong += 1;
     }
     if (
       event.depthKm <= 10 &&
@@ -212,9 +230,11 @@ export function detectAnomalies(events: EarthquakeEvent[]): AnomalyAnalysis {
       event.magnitude >= 4.0
     ) {
       reasons.push('shallow');
+      reasonCounts.shallow += 1;
     }
     if (clusteredIds.has(event.id)) {
       reasons.push('cluster');
+      reasonCounts.cluster += 1;
     }
 
     if (reasons.length > 0) {
@@ -248,7 +268,7 @@ export function detectAnomalies(events: EarthquakeEvent[]): AnomalyAnalysis {
     return b.event.time - a.event.time;
   });
 
-  return { unusualEvents, clusters, anomalyMap };
+  return { unusualEvents, clusters, anomalyMap, reasonCounts };
 }
 
 export const ALERT_ACTION_CARDS: ActionCard[] = [
@@ -375,12 +395,12 @@ export function buildMagnitudeBuckets(
   anomalyMap: Record<string, AnomalyReason[]> = {},
 ): MagnitudeBucket[] {
   const buckets: MagnitudeBucket[] = [
-    { range: '<1.0', label: '< 1.0', count: 0, unusualCount: 0 },
-    { range: '1.0-1.9', label: '1.0–1.9', count: 0, unusualCount: 0 },
-    { range: '2.0-2.9', label: '2.0–2.9', count: 0, unusualCount: 0 },
-    { range: '3.0-3.9', label: '3.0–3.9', count: 0, unusualCount: 0 },
-    { range: '4.0-4.9', label: '4.0–4.9', count: 0, unusualCount: 0 },
-    { range: '5.0+', label: '5.0+', count: 0, unusualCount: 0 },
+    { range: '<1.0', label: '< 1.0', severity: 'minor', count: 0, unusualCount: 0 },
+    { range: '1.0-1.9', label: '1.0–1.9', severity: 'minor', count: 0, unusualCount: 0 },
+    { range: '2.0-2.9', label: '2.0–2.9', severity: 'light', count: 0, unusualCount: 0 },
+    { range: '3.0-3.9', label: '3.0–3.9', severity: 'light', count: 0, unusualCount: 0 },
+    { range: '4.0-4.9', label: '4.0–4.9', severity: 'moderate', count: 0, unusualCount: 0 },
+    { range: '5.0+', label: '5.0+', severity: 'strong', count: 0, unusualCount: 0 },
   ];
 
   for (const event of events) {
@@ -407,6 +427,49 @@ export function buildMagnitudeBuckets(
   }
 
   return buckets;
+}
+
+export function buildHourlyTimeline(
+  events: EarthquakeEvent[],
+  anomalyMap: Record<string, AnomalyReason[]> = {},
+  nowMs: number = Date.now(),
+): HourlyActivityPoint[] {
+  const hourMs = 3_600_000;
+  const endHour = Math.floor(nowMs / hourMs) * hourMs;
+  const startHour = endHour - 23 * hourMs;
+
+  const slots: HourlyActivityPoint[] = Array.from({ length: 24 }, (_, idx) => {
+    const slotStart = startHour + idx * hourMs;
+    const date = new Date(slotStart);
+    const hour = date.getHours().toString().padStart(2, '0');
+    return {
+      hourLabel: `${hour}:00`,
+      count: 0,
+      unusualCount: 0,
+      maxMagnitude: 0,
+    };
+  });
+
+  for (const event of events) {
+    const eventHour = Math.floor(event.time / hourMs) * hourMs;
+    const slotIndex = Math.floor((eventHour - startHour) / hourMs);
+    if (slotIndex < 0 || slotIndex >= slots.length) {
+      continue;
+    }
+    const slot = slots[slotIndex];
+    if (!slot) {
+      continue;
+    }
+    slot.count += 1;
+    if (anomalyMap[event.id]?.length) {
+      slot.unusualCount += 1;
+    }
+    if (event.magnitude !== null && event.magnitude > slot.maxMagnitude) {
+      slot.maxMagnitude = event.magnitude;
+    }
+  }
+
+  return slots;
 }
 
 export function aggregateRegions(
@@ -499,8 +562,17 @@ export function filterAndSortEvents(
         return false;
       }
     }
-    if (filters.onlyUnusual && !anomalyMap[event.id]?.length) {
-      return false;
+    if (filters.anomalyFilter !== 'all') {
+      const reasons = anomalyMap[event.id];
+      if (!reasons || reasons.length === 0) {
+        return false;
+      }
+      if (
+        filters.anomalyFilter !== 'any' &&
+        !reasons.includes(filters.anomalyFilter)
+      ) {
+        return false;
+      }
     }
     if (query.length > 0) {
       const matchesPlace = event.place.toLowerCase().includes(query);

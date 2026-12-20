@@ -10,32 +10,18 @@ import {
   classifySeverity,
   type AnomalyReason,
   type EventSort,
-  type SeverityLevel,
   type SortField,
 } from '../lib/seismic';
+import { ANOMALY_META, SEVERITY_META } from '../lib/severity';
 
 interface EventTableProps {
   events: EarthquakeEvent[];
   anomalyMap: Record<string, AnomalyReason[]>;
   sort: EventSort;
+  focusedEventId: string | null;
   onSortChange: (field: SortField) => void;
   onResetFilters: () => void;
 }
-
-const SEVERITY_PILL: Record<SeverityLevel, string> = {
-  minor: 'border-slate-700 bg-slate-800/70 text-slate-300',
-  light: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-  moderate: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  strong: 'border-orange-500/50 bg-orange-500/20 text-orange-300',
-  major: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
-};
-
-const ANOMALY_LABEL: Record<AnomalyReason, string> = {
-  tsunami: 'Tsunami',
-  strong: 'M5.0+',
-  shallow: 'Shallow',
-  cluster: 'Cluster',
-};
 
 function SortIcon({
   field,
@@ -58,6 +44,7 @@ export function EventTable({
   events,
   anomalyMap,
   sort,
+  focusedEventId,
   onSortChange,
   onResetFilters,
 }: EventTableProps) {
@@ -65,6 +52,7 @@ export function EventTable({
 
   return (
     <section
+      id="event-feed-table"
       aria-label="Recent seismic events"
       className="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/80"
     >
@@ -74,7 +62,7 @@ export function EventTable({
             Event Feed
           </h2>
           <p className="text-xs text-slate-400">
-            Showing {visibleEvents.length} of {events.length} matching events
+            Showing {visibleEvents.length} of {events.length} matching events · unusual rows highlighted
           </p>
         </div>
       </div>
@@ -85,7 +73,7 @@ export function EventTable({
             No earthquakes match the active filters
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Lower the magnitude threshold or clear the region search query.
+            Lower the magnitude threshold, clear the anomaly filter, or adjust your region search.
           </p>
           <button
             type="button"
@@ -147,17 +135,39 @@ export function EventTable({
             <tbody className="divide-y divide-slate-800/70">
               {visibleEvents.map((event) => {
                 const severity = classifySeverity(event.magnitude);
+                const severityMeta = SEVERITY_META[severity];
                 const reasons = anomalyMap[event.id] ?? [];
+                const isUnusual = reasons.length > 0;
+                const isCritical =
+                  reasons.includes('tsunami') || severity === 'major';
+                const isFocused = focusedEventId === event.id;
+
+                let rowClass = 'transition hover:bg-slate-800/35';
+                if (isFocused) {
+                  rowClass =
+                    'bg-sky-950/40 ring-1 ring-inset ring-sky-400/60 transition';
+                } else if (isCritical) {
+                  rowClass =
+                    'border-l-2 border-l-rose-500 bg-rose-950/15 transition hover:bg-rose-950/25';
+                } else if (isUnusual) {
+                  rowClass =
+                    'border-l-2 border-l-orange-500 bg-orange-950/15 transition hover:bg-orange-950/25';
+                }
 
                 return (
                   <tr
                     key={event.id}
-                    className="transition hover:bg-slate-800/35"
+                    id={`event-row-${event.id}`}
+                    className={rowClass}
                   >
                     <td className="px-4 py-3 whitespace-nowrap sm:px-5">
                       <span
-                        className={`inline-flex min-w-[3.2rem] items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${SEVERITY_PILL[severity]}`}
+                        className={`inline-flex min-w-[3.6rem] items-center justify-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${severityMeta.pillClass}`}
                       >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${severityMeta.dotClass}`}
+                          aria-hidden="true"
+                        />
                         {formatMagnitude(event.magnitude)}
                       </span>
                     </td>
@@ -176,14 +186,17 @@ export function EventTable({
                     <td className="px-4 py-3 whitespace-nowrap">
                       {reasons.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
-                          {reasons.map((reason) => (
-                            <span
-                              key={reason}
-                              className="rounded border border-orange-500/40 bg-orange-500/15 px-1.5 py-0.5 text-[11px] font-medium text-orange-300"
-                            >
-                              {ANOMALY_LABEL[reason]}
-                            </span>
-                          ))}
+                          {reasons.map((reason) => {
+                            const badge = ANOMALY_META[reason];
+                            return (
+                              <span
+                                key={reason}
+                                className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
+                              >
+                                {badge.label}
+                              </span>
+                            );
+                          })}
                         </div>
                       ) : (
                         <span className="text-xs text-slate-500">—</span>

@@ -1,8 +1,10 @@
 import { RotateCcw, Search } from 'lucide-react';
-import type { EventFilters } from '../lib/seismic';
+import type { AnomalyFilter, EventFilters } from '../lib/seismic';
 
 interface FiltersProps {
   filters: EventFilters;
+  matchedCount: number;
+  totalCount: number;
   onChange: (next: EventFilters) => void;
   onReset: () => void;
 }
@@ -14,19 +16,34 @@ const MAG_PRESETS: Array<{ label: string; value: number }> = [
   { label: 'M 5.0+', value: 5.0 },
 ];
 
-export function Filters({ filters, onChange, onReset }: FiltersProps) {
+const ANOMALY_OPTIONS: Array<{ label: string; value: AnomalyFilter }> = [
+  { label: 'All events', value: 'all' },
+  { label: 'Any unusual', value: 'any' },
+  { label: 'Strong (M5.0+)', value: 'strong' },
+  { label: 'Shallow (<=10 km)', value: 'shallow' },
+  { label: '6h Cluster', value: 'cluster' },
+  { label: 'Tsunami flag', value: 'tsunami' },
+];
+
+export function Filters({
+  filters,
+  matchedCount,
+  totalCount,
+  onChange,
+  onReset,
+}: FiltersProps) {
   const isDirty =
     filters.minMagnitude > 0 ||
     filters.regionQuery.trim().length > 0 ||
-    filters.onlyUnusual;
+    filters.anomalyFilter !== 'all';
 
   return (
     <section
       aria-label="Filter seismic events"
       className="flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-slate-900/80 p-4 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 sm:max-w-xs">
+      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
             aria-hidden="true"
@@ -43,7 +60,11 @@ export function Filters({ filters, onChange, onReset }: FiltersProps) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Minimum magnitude">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Minimum magnitude"
+        >
           {MAG_PRESETS.map((preset) => {
             const active = filters.minMagnitude === preset.value;
             return (
@@ -64,20 +85,30 @@ export function Filters({ filters, onChange, onReset }: FiltersProps) {
             );
           })}
         </div>
+
+        <select
+          aria-label="Filter by anomaly type"
+          value={filters.anomalyFilter}
+          onChange={(e) =>
+            onChange({
+              ...filters,
+              anomalyFilter: e.target.value as AnomalyFilter,
+            })
+          }
+          className="cursor-pointer rounded-lg border border-slate-700/80 bg-slate-950/90 px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-sky-500 focus:outline-none"
+        >
+          {ANOMALY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div className="flex items-center gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
-          <input
-            type="checkbox"
-            checked={filters.onlyUnusual}
-            onChange={(e) =>
-              onChange({ ...filters, onlyUnusual: e.target.checked })
-            }
-            className="h-4 w-4 rounded border-slate-700 bg-slate-950 text-orange-500 focus:ring-orange-500"
-          />
-          Unusual only
-        </label>
+      <div className="flex items-center justify-between gap-3 lg:justify-end">
+        <span className="text-xs text-slate-400 tabular-nums">
+          {matchedCount} / {totalCount} events
+        </span>
 
         {isDirty && (
           <button

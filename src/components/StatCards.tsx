@@ -2,6 +2,7 @@ import { Activity, AlertTriangle, Clock, Gauge } from 'lucide-react';
 import type { EarthquakeEvent } from '../api/types';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../lib/format';
 import { classifySeverity, type UnusualEvent } from '../lib/seismic';
+import { SEVERITY_META } from '../lib/severity';
 
 interface StatCardsProps {
   events: EarthquakeEvent[];
@@ -9,14 +10,6 @@ interface StatCardsProps {
   unusualEvents: UnusualEvent[];
   clusterCount: number;
 }
-
-const SEVERITY_ACCENT: Record<string, string> = {
-  minor: 'text-slate-300',
-  light: 'text-sky-400',
-  moderate: 'text-amber-400',
-  strong: 'text-orange-400',
-  major: 'text-rose-400',
-};
 
 export function StatCards({
   events,
@@ -76,7 +69,7 @@ export function StatCards({
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span
-            className={`text-2xl font-semibold tabular-nums ${SEVERITY_ACCENT[strongestSeverity] ?? 'text-slate-100'}`}
+            className={`text-2xl font-semibold tabular-nums ${SEVERITY_META[strongestSeverity].textClass}`}
           >
             {strongest ? `M ${formatMagnitude(strongest.magnitude)}` : '—'}
           </span>
