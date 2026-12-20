@@ -1,4 +1,12 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { EarthquakeEvent } from '../api/types';
 import { UI_LIMITS, type AnomalyReason } from '../lib/constants';
@@ -9,7 +17,9 @@ import {
   formatTimeAgo,
 } from '../lib/format';
 import {
+  buildPageItems,
   classifySeverity,
+  getPaginationRange,
   type EventSort,
   type SortField,
 } from '../lib/seismic';
@@ -53,17 +63,17 @@ export function EventTable({
   onSortChange,
   onResetFilters,
 }: EventTableProps) {
-  const [visibleLimit, setVisibleLimit] = useState<number>(UI_LIMITS.tablePageSize);
+  const [pageSize, setPageSize] = useState<number>(UI_LIMITS.defaultPageSize);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
 
-  const focusedIndex = focusedEventId
-    ? events.findIndex((item) => item.id === focusedEventId)
-    : -1;
-  const effectiveLimit =
-    focusedIndex >= visibleLimit ? focusedIndex + 5 : visibleLimit;
-
-  const visibleEvents = events.slice(0, effectiveLimit);
-  const hasMore = visibleEvents.length < events.length;
+  const { totalPages, safePage, startIndex, endIndex } = getPaginationRange(
+    events.length,
+    currentPage,
+    pageSize,
+  );
+  const pageItems = buildPageItems(safePage, totalPages);
+  const visibleEvents = events.slice(startIndex, endIndex);
   const selectedEvent = focusedEventId
     ? events.find((item) => item.id === focusedEventId) ?? null
     : null;
@@ -72,9 +82,22 @@ export function EventTable({
     if (!focusedEventId || focusTrigger === 0) {
       return;
     }
-    const rowEl = rowRefs.current.get(focusedEventId);
-    rowEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [focusedEventId, focusTrigger]);
+    const index = events.findIndex((item) => item.id === focusedEventId);
+    if (index === -1) {
+      return;
+    }
+    const targetPage = Math.floor(index / pageSize) + 1;
+    const scrollId = window.setTimeout(() => {
+      setCurrentPage(targetPage);
+      window.requestAnimationFrame(() => {
+        rowRefs.current
+          .get(focusedEventId)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }, 0);
+
+    return () => window.clearTimeout(scrollId);
+  }, [focusedEventId, focusTrigger, events, pageSize]);
 
   const setRowRef = (eventId: string) => (node: HTMLTableRowElement | null) => {
     if (node) {
@@ -89,14 +112,40 @@ export function EventTable({
       aria-label="Recent seismic events"
       className="overflow-hidden rounded-lg border border-zinc-800/90 bg-[#111114]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3">
         <div>
           <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
             Event Feed
           </h2>
-          <p className="text-xs text-zinc-500">
-            Showing {visibleEvents.length} of {events.length} matching events · click any row to inspect
+          <p className="font-mono-num text-xs text-zinc-500">
+            {events.length > 0
+              ? `Showing ${startIndex + 1}–${endIndex} of ${events.length} events · click any row to inspect`
+              : '0 matching events'}
           </p>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
+          <label htmlFor="table-page-size" className="text-zinc-500">
+            Rows
+          </label>
+          <select
+            id="table-page-size"
+            value={pageSize}
+            onChange={(e) => {
+              const nextSize = Number(e.target.value);
+              if (Number.isFinite(nextSize) && nextSize > 0) {
+                setPageSize(nextSize);
+                setCurrentPage(1);
+              }
+            }}
+            className="h-7 cursor-pointer rounded border border-zinc-800 bg-[#09090b] px-2 font-mono-num text-xs text-zinc-200 focus:border-zinc-600 focus:outline-none"
+          >
+            {UI_LIMITS.pageSizeOptions.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -162,7 +211,10 @@ export function EventTable({
                   <th className="w-24 px-4 py-2.5">
                     <button
                       type="button"
-                      onClick={() => onSortChange('magnitude')}
+                      onClick={() => {
+                        setCurrentPage(1);
+                        onSortChange('magnitude');
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                     >
                       Mag
@@ -172,7 +224,10 @@ export function EventTable({
                   <th className="px-4 py-2.5">
                     <button
                       type="button"
-                      onClick={() => onSortChange('place')}
+                      onClick={() => {
+                        setCurrentPage(1);
+                        onSortChange('place');
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                     >
                       Location
@@ -182,7 +237,10 @@ export function EventTable({
                   <th className="w-28 px-4 py-2.5 text-right">
                     <button
                       type="button"
-                      onClick={() => onSortChange('depth')}
+                      onClick={() => {
+                        setCurrentPage(1);
+                        onSortChange('depth');
+                      }}
                       className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Depth
@@ -193,7 +251,10 @@ export function EventTable({
                   <th className="w-40 px-4 py-2.5 text-right">
                     <button
                       type="button"
-                      onClick={() => onSortChange('time')}
+                      onClick={() => {
+                        setCurrentPage(1);
+                        onSortChange('time');
+                      }}
                       className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Time
@@ -311,35 +372,64 @@ export function EventTable({
             </table>
           </div>
 
-          {hasMore && (
-            <div className="flex items-center justify-between border-t border-zinc-800/80 bg-[#0c0c0e] px-4 py-2.5 text-xs">
-              <span className="text-zinc-500">
-                {events.length - visibleEvents.length} remaining events
+          {totalPages > 1 && (
+            <nav
+              aria-label="Event table pagination"
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 bg-[#0c0c0e] px-4 py-2.5 text-xs"
+            >
+              <span className="font-mono-num text-zinc-500">
+                Page {safePage} of {totalPages}
               </span>
-              <div className="flex items-center gap-2">
+
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setVisibleLimit((prev) => prev + UI_LIMITS.tablePageSize)
-                  }
-                  className="cursor-pointer rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-zinc-700"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage(safePage - 1)}
+                  aria-label="Previous page"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Show{' '}
-                  {Math.min(
-                    UI_LIMITS.tablePageSize,
-                    events.length - visibleEvents.length,
-                  )}{' '}
-                  more
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Prev
                 </button>
+
+                {pageItems.map((item, idx) =>
+                  item === 'ellipsis' ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1.5 text-zinc-600 select-none"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setCurrentPage(item)}
+                      aria-current={item === safePage ? 'page' : undefined}
+                      className={`font-mono-num h-7 min-w-[1.75rem] cursor-pointer rounded border px-2 transition ${
+                        item === safePage
+                          ? 'border-zinc-600 bg-zinc-800 font-semibold text-zinc-100'
+                          : 'border-transparent text-zinc-400 hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setVisibleLimit(events.length)}
-                  className="cursor-pointer rounded px-2 py-1 text-zinc-400 transition hover:text-zinc-200"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage(safePage + 1)}
+                  aria-label="Next page"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Show all
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </nav>
           )}
         </>
       )}

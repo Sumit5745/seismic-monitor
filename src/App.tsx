@@ -263,9 +263,11 @@ export function App() {
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-6">
                   <MagnitudeChart
+                    events={filteredEvents}
                     buckets={magnitudeBuckets}
                     timeline={hourlyTimeline}
-                    totalEvents={filteredEvents.length}
+                    anomalyMap={anomalyAnalysis.anomalyMap}
+                    onSelectEvent={handleFocusFromMap}
                   />
                 </div>
                 <div className="lg:col-span-6">

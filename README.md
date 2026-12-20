@@ -47,8 +47,8 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
     ├── ErrorBoundary          graceful fallback for unexpected render failures
     ├── StatCards              24h count, peak magnitude, latest event, unusual count
     ├── AlertBanner            live/stale status, anomaly filter pills, flagged event cards
-    ├── MagnitudeChart         Recharts distribution (by severity) & 24h timeline toggle
-    ├── RegionList             coordinate scatter plot + clickable region bars
+    ├── MagnitudeChart         Recharts severity bars, 24h area/bar cadence, depth scatter
+    ├── RegionList             coordinate scatter plot with peak beacon + region bars
     ├── ActionCards            guidance checklist per alert level
     ├── Filters                region search, magnitude presets, anomaly selector
     └── EventTable             sortable paginated table with ref-based row focus & inspector
@@ -64,7 +64,7 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
 ## Tradeoffs
 
 - **Pairwise clustering on the client**: Scanning pairwise distances works easily for ~200–400 daily events, though a larger feed like `all_month.geojson` would need spatial grid bucketing or a Web Worker.
-- **Incremental table paging**: Showing 25 rows at a time with expand controls keeps DOM size predictable during live updates instead of rendering hundreds of rows on mount.
+- **Numbered table pagination**: Showing 15, 25, or 50 rows per page keeps DOM size predictable during live updates while allowing direct jumping to any flagged event's page.
 - **No basemap polygons**: The coordinate plot uses graticules without continent vectors to avoid shipping heavy map geometry.
 
 ## Next Steps

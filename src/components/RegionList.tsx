@@ -39,6 +39,20 @@ export function RegionList({
   const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
   const normalizedQuery = activeRegionQuery.trim().toLowerCase();
 
+  const peakEventId = events.reduce<string | null>((bestId, curr) => {
+    if (curr.magnitude === null) {
+      return bestId;
+    }
+    if (!bestId) {
+      return curr.id;
+    }
+    const bestEvent = events.find((item) => item.id === bestId);
+    if (!bestEvent || bestEvent.magnitude === null || curr.magnitude > bestEvent.magnitude) {
+      return curr.id;
+    }
+    return bestId;
+  }, null);
+
   return (
     <section
       aria-label="Regional breakdown"
@@ -74,6 +88,7 @@ export function RegionList({
             {events.map((event) => {
               const { x, y } = projectLonLat(event.longitude, event.latitude);
               const isUnusual = Boolean(anomalyMap[event.id]?.length);
+              const isPeak = event.id === peakEventId;
               const isHovered = hoveredEvent?.id === event.id;
               const severity = classifySeverity(event.magnitude);
               const color = SEVERITY_THEME[severity].hex;
@@ -82,7 +97,18 @@ export function RegionList({
 
               return (
                 <g key={event.id}>
-                  {isUnusual && (
+                  {isPeak && (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={radius + 2.5}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={0.9}
+                      className="animate-radar-ping pointer-events-none"
+                    />
+                  )}
+                  {isUnusual && !isPeak && (
                     <circle
                       cx={x}
                       cy={y}
@@ -91,6 +117,7 @@ export function RegionList({
                       stroke={color}
                       strokeOpacity={0.35}
                       strokeWidth={0.7}
+                      className="pointer-events-none"
                     />
                   )}
                   <circle
@@ -129,7 +156,7 @@ export function RegionList({
             ) : (
               <>
                 <span>180°W – 180°E</span>
-                <span>Halo = flagged anomaly</span>
+                <span>Pulsing beacon = peak magnitude</span>
               </>
             )}
           </div>

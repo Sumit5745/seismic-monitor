@@ -273,3 +273,54 @@ export function filterAndSortEvents(
 
   return filtered;
 }
+
+export interface PaginationRange {
+  totalPages: number;
+  safePage: number;
+  startIndex: number;
+  endIndex: number;
+}
+
+export function getPaginationRange(
+  totalItems: number,
+  currentPage: number,
+  pageSize: number,
+): PaginationRange {
+  const safeSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * safeSize;
+  const endIndex = Math.min(totalItems, startIndex + safeSize);
+
+  return { totalPages, safePage, startIndex, endIndex };
+}
+
+export type PageItem = number | 'ellipsis';
+
+export function buildPageItems(
+  currentPage: number,
+  totalPages: number,
+): PageItem[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+
+  const items: PageItem[] = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    items.push('ellipsis');
+  }
+
+  for (let page = windowStart; page <= windowEnd; page += 1) {
+    items.push(page);
+  }
+
+  if (windowEnd < totalPages - 1) {
+    items.push('ellipsis');
+  }
+
+  items.push(totalPages);
+  return items;
+}

@@ -10,10 +10,12 @@ import {
   aggregateRegions,
   buildHourlyTimeline,
   buildMagnitudeBuckets,
+  buildPageItems,
   classifySeverity,
   deriveAlertSummary,
   detectAnomalies,
   filterAndSortEvents,
+  getPaginationRange,
   haversineDistanceKm,
 } from './seismic';
 
@@ -259,5 +261,34 @@ describe('aggregations, timeline, filtering, and sorting', () => {
       anomalyMap,
     );
     expect(sortedByPlace.map((e) => e.id)).toEqual(['f1', 'f3', 'f2']);
+  });
+});
+
+describe('pagination helpers', () => {
+  it('clamps page indices and computes visible slice bounds', () => {
+    expect(getPaginationRange(42, 2, 15)).toEqual({
+      totalPages: 3,
+      safePage: 2,
+      startIndex: 15,
+      endIndex: 30,
+    });
+    expect(getPaginationRange(42, 99, 15)).toEqual({
+      totalPages: 3,
+      safePage: 3,
+      startIndex: 30,
+      endIndex: 42,
+    });
+    expect(getPaginationRange(0, 1, 15)).toEqual({
+      totalPages: 1,
+      safePage: 1,
+      startIndex: 0,
+      endIndex: 0,
+    });
+  });
+
+  it('builds compact page lists with ellipses for large page counts', () => {
+    expect(buildPageItems(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(buildPageItems(6, 12)).toEqual([1, 'ellipsis', 5, 6, 7, 'ellipsis', 12]);
+    expect(buildPageItems(2, 10)).toEqual([1, 2, 3, 'ellipsis', 10]);
   });
 });

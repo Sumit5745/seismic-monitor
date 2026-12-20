@@ -117,6 +117,8 @@ export const ALERT_LEVEL_THEME: Record<
 export const CHART_COLORS = {
   standardBar: '#0ea5e9',
   unusualBar: '#f97316',
+  shallowZoneFill: 'rgba(245, 158, 11, 0.08)',
+  shallowZoneStroke: 'rgba(245, 158, 11, 0.35)',
   gridStroke: '#27272a',
   axisTick: '#71717a',
   cursorFill: 'rgba(255, 255, 255, 0.04)',

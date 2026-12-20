@@ -30,8 +30,37 @@
   }
 }
 
+@keyframes radarPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
 .animate-fade-in {
-  animation: fadeSlideIn 180ms ease-out;
+  animation: fadeSlideIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-radar-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-in,
+  .animate-radar-ping {
+    animation: none;
+  }
 }
 
 ::-webkit-scrollbar {
