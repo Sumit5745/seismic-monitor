@@ -1,22 +1,27 @@
 import { Activity, AlertTriangle, Clock, Gauge } from 'lucide-react';
 import { ANOMALY_THRESHOLDS } from '../constants';
-import { SEVERITY_THEME } from '../config/theme';
 import { classifySeverity } from '../lib/anomalies';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../lib/format';
+import { countEventsSince } from '../lib/structures';
 import type { EarthquakeEvent, UnusualEvent } from '../types/earthquake';
+import { SEVERITY_THEME } from '../config/theme';
 
 interface StatCardsProps {
   events: EarthquakeEvent[];
   filteredCount: number;
   unusualEvents: UnusualEvent[];
   clusterCount: number;
+  lastUpdated: number | null;
 }
+
+const ONE_HOUR_MS = 3_600_000;
 
 export function StatCards({
   events,
   filteredCount,
   unusualEvents,
   clusterCount,
+  lastUpdated,
 }: StatCardsProps) {
   const strongest = events.reduce<EarthquakeEvent | null>((best, curr) => {
     if (curr.magnitude === null) {
@@ -29,6 +34,12 @@ export function StatCards({
   }, null);
 
   const latest = events[0] ?? null;
+  const referenceNow =
+    lastUpdated !== null
+      ? Math.max(lastUpdated, latest?.time ?? 0)
+      : (latest?.time ?? 0);
+  const lastHourCount =
+    referenceNow > 0 ? countEventsSince(events, referenceNow - ONE_HOUR_MS) : 0;
   const strongestSeverity = classifySeverity(strongest?.magnitude ?? null);
   const hasFilterActive = filteredCount !== events.length;
 
@@ -46,15 +57,19 @@ export function StatCards({
           <span className="font-mono-num text-2xl font-semibold tracking-tight text-zinc-50">
             {events.length}
           </span>
-          {hasFilterActive && (
+          {hasFilterActive ? (
             <span className="font-mono-num text-xs text-sky-400">
               {filteredCount} shown
+            </span>
+          ) : (
+            <span className="font-mono-num text-xs text-zinc-400">
+              {lastHourCount} in 1h
             </span>
           )}
         </div>
         <p className="mt-1.5 text-xs text-zinc-500">
           {clusterCount > 0
-            ? `${clusterCount} active ${ANOMALY_THRESHOLDS.clusterWindowHours}h cluster${clusterCount > 1 ? 's' : ''}`
+            ? `${clusterCount} active ${ANOMALY_THRESHOLDS.clusterWindowHours}h swarm${clusterCount > 1 ? 's' : ''}`
             : 'Global USGS network'}
         </p>
       </div>

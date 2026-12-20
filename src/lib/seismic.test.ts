@@ -145,6 +145,20 @@ describe('detectAnomalies', () => {
     expect(result.clusters).toHaveLength(0);
   });
 
+  it('clusters swarms crossing the +/-180 antimeridian via grid wrap-around', () => {
+    const t0 = 1_700_000_000_000;
+    const crossDateline = [
+      makeEvent({ id: 'dl1', latitude: -20.0, longitude: 179.92, region: 'Fiji', time: t0 }),
+      makeEvent({ id: 'dl2', latitude: -20.05, longitude: -179.93, region: 'Fiji', time: t0 - 10 * 60_000 }),
+      makeEvent({ id: 'dl3', latitude: -19.98, longitude: 179.95, region: 'Fiji', time: t0 - 20 * 60_000 }),
+      makeEvent({ id: 'dl4', latitude: -20.02, longitude: -179.96, region: 'Fiji', time: t0 - 30 * 60_000 }),
+    ];
+
+    const result = detectAnomalies(crossDateline);
+    expect(result.clusters).toHaveLength(1);
+    expect(result.clusters[0]?.count).toBe(4);
+  });
+
   it('computes accurate great-circle distance', () => {
     const dist = haversineDistanceKm(37.7749, -122.4194, 34.0522, -118.2437);
     expect(dist).toBeGreaterThan(540);

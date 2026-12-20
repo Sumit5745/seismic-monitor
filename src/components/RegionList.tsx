@@ -1,6 +1,7 @@
 import { Globe2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MAP_PRESET_ID, UI_LIMITS } from '../constants';
+import { selectTopK } from '../lib/structures';
 import type {
   AnomalyReason,
   EarthquakeEvent,
@@ -19,6 +20,13 @@ interface RegionListProps {
   onSelectEvent: (eventId: string) => void;
 }
 
+function compareRegions(a: RegionSummary, b: RegionSummary): number {
+  if (a.count !== b.count) {
+    return a.count - b.count;
+  }
+  return (a.maxMagnitude ?? -Infinity) - (b.maxMagnitude ?? -Infinity);
+}
+
 export function RegionList({
   events,
   regions,
@@ -28,7 +36,10 @@ export function RegionList({
   onSelectEvent,
 }: RegionListProps) {
   const [mapPreset, setMapPreset] = useState<MapPresetId>(MAP_PRESET_ID.GLOBAL);
-  const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
+  const topRegions = useMemo(
+    () => selectTopK(regions, UI_LIMITS.topRegionsShown, compareRegions),
+    [regions],
+  );
   const hasRegionFilter = activeRegionQuery.trim().length > 0;
 
   return (

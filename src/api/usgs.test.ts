@@ -102,15 +102,50 @@ describe('fetchEarthquakes', () => {
     expect(window.localStorage.getItem(FEED_CONFIG.cacheKey)).not.toBeNull();
   });
 
-  it('throws typed HTTP_ERROR on non-OK responses', async () => {
+  it('coalesces concurrent live requests via singleflight deduplication', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(SAMPLE_GEOJSON), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const [first, second] = await Promise.all([
+      fetchEarthquakes({ bypassCache: true }),
+      fetchEarthquakes({ bypassCache: true }),
+    ]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(first.events).toHaveLength(2);
+    expect(second.events).toHaveLength(2);
+  });
+
+  it('retries once on transient 503 error and succeeds when upstream recovers', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('Busy', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(SAMPLE_GEOJSON), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    const result = await fetchEarthquakes({ bypassCache: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(result.source).toBe('live');
+    expect(result.events).toHaveLength(2);
+  });
+
+  it('throws typed HTTP_ERROR on non-retryable 404 responses', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Service Unavailable', { status: 503 }),
+      new Response('Not Found', { status: 404 }),
     );
 
     await expect(fetchEarthquakes({ bypassCache: true })).rejects.toMatchObject({
       name: 'EarthquakeApiError',
       code: 'HTTP_ERROR',
-      status: 503,
+      status: 404,
     });
   });
 

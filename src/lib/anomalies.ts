@@ -27,6 +27,9 @@ const REASON_WEIGHT: Record<AnomalyReason, number> = {
   [ANOMALY_REASON.CLUSTER]: 1,
 };
 
+const GRID_CELL_DEG = 0.5;
+const KM_PER_DEGREE_LAT = 111.32;
+
 export function classifySeverity(magnitude: number | null): SeverityLevel {
   if (magnitude === null || !Number.isFinite(magnitude)) {
     return SEVERITY_LEVEL.MINOR;
@@ -59,58 +62,191 @@ export function haversineDistanceKm(
   return ANOMALY_THRESHOLDS.earthRadiusKm * c;
 }
 
+function wrapLonCell(cellLon: number, totalLonCells: number): number {
+  const mod = cellLon % totalLonCells;
+  return mod < 0 ? mod + totalLonCells : mod;
+}
+
+function getGridCell(lat: number, lon: number): { latCell: number; lonCell: number } {
+  const normalizedLon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const latCell = Math.floor((lat + 90) / GRID_CELL_DEG);
+  const lonCell = Math.floor((normalizedLon + 180) / GRID_CELL_DEG);
+  return { latCell, lonCell };
+}
+
+/**
+ * Spatial-temporal DBSCAN connected-component clustering using a 2D spatial grid
+ * hash and O(1)-dequeue BFS queue. Handles antimeridian (+/-180 deg) wrapping
+ * and high-latitude meridian convergence.
+ */
 function findSpatialClusters(events: EarthquakeEvent[]): {
   clusters: ClusterGroup[];
   clusteredIds: Set<string>;
 } {
-  const sorted = [...events].sort((a, b) => b.time - a.time);
-  const visited = new Set<string>();
+  const totalLonCells = Math.round(360 / GRID_CELL_DEG);
+  const totalLatCells = Math.round(180 / GRID_CELL_DEG);
+  const grid = new Map<string, number[]>();
+
+  for (let i = 0; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event) {
+      continue;
+    }
+    const { latCell, lonCell } = getGridCell(event.latitude, event.longitude);
+    const key = `${latCell}:${lonCell}`;
+    const bucket = grid.get(key);
+    if (bucket) {
+      bucket.push(i);
+    } else {
+      grid.set(key, [i]);
+    }
+  }
+
+  const latCellRadius = Math.ceil(
+    ANOMALY_THRESHOLDS.clusterRadiusKm / (KM_PER_DEGREE_LAT * GRID_CELL_DEG),
+  );
+
+  const queryNeighbors = (index: number): number[] => {
+    const origin = events[index];
+    if (!origin) {
+      return [];
+    }
+
+    const { latCell, lonCell } = getGridCell(origin.latitude, origin.longitude);
+    const cosLat = Math.max(
+      0.1,
+      Math.cos((origin.latitude * Math.PI) / 180),
+    );
+    const lonCellRadius = Math.min(
+      Math.floor(totalLonCells / 2),
+      Math.ceil(
+        ANOMALY_THRESHOLDS.clusterRadiusKm /
+          (KM_PER_DEGREE_LAT * cosLat * GRID_CELL_DEG),
+      ),
+    );
+
+    const neighbors: number[] = [];
+    for (let dLat = -latCellRadius; dLat <= latCellRadius; dLat += 1) {
+      const targetLat = latCell + dLat;
+      if (targetLat < 0 || targetLat > totalLatCells) {
+        continue;
+      }
+      for (let dLon = -lonCellRadius; dLon <= lonCellRadius; dLon += 1) {
+        const targetLon = wrapLonCell(lonCell + dLon, totalLonCells);
+        const candidates = grid.get(`${targetLat}:${targetLon}`);
+        if (!candidates) {
+          continue;
+        }
+        for (const candidateIdx of candidates) {
+          const candidate = events[candidateIdx];
+          if (!candidate) {
+            continue;
+          }
+          if (
+            Math.abs(candidate.time - origin.time) <=
+              ANOMALY_THRESHOLDS.clusterWindowMs &&
+            haversineDistanceKm(
+              origin.latitude,
+              origin.longitude,
+              candidate.latitude,
+              candidate.longitude,
+            ) <= ANOMALY_THRESHOLDS.clusterRadiusKm
+          ) {
+            neighbors.push(candidateIdx);
+          }
+        }
+      }
+    }
+
+    return neighbors;
+  };
+
+  const visited = new Uint8Array(events.length);
+  const clustered = new Uint8Array(events.length);
   const clusteredIds = new Set<string>();
   const clusters: ClusterGroup[] = [];
 
-  for (const seed of sorted) {
-    if (visited.has(seed.id)) {
+  for (let i = 0; i < events.length; i += 1) {
+    if (visited[i]) {
+      continue;
+    }
+    visited[i] = 1;
+
+    const initialNeighbors = queryNeighbors(i);
+    if (initialNeighbors.length < ANOMALY_THRESHOLDS.clusterMinEvents) {
       continue;
     }
 
-    const neighbors = sorted.filter(
-      (candidate) =>
-        Math.abs(candidate.time - seed.time) <= ANOMALY_THRESHOLDS.clusterWindowMs &&
-        haversineDistanceKm(
-          seed.latitude,
-          seed.longitude,
-          candidate.latitude,
-          candidate.longitude,
-        ) <= ANOMALY_THRESHOLDS.clusterRadiusKm,
-    );
+    const componentIndices: number[] = [];
+    const queue: number[] = [...initialNeighbors];
+    const inQueue = new Set<number>(initialNeighbors);
+    let head = 0;
 
-    if (neighbors.length < ANOMALY_THRESHOLDS.clusterMinEvents) {
+    while (head < queue.length) {
+      const currIdx = queue[head];
+      head += 1;
+      if (currIdx === undefined) {
+        continue;
+      }
+
+      if (!visited[currIdx]) {
+        visited[currIdx] = 1;
+        const nextNeighbors = queryNeighbors(currIdx);
+        if (nextNeighbors.length >= ANOMALY_THRESHOLDS.clusterMinEvents) {
+          for (const neighborIdx of nextNeighbors) {
+            if (!inQueue.has(neighborIdx)) {
+              inQueue.add(neighborIdx);
+              queue.push(neighborIdx);
+            }
+          }
+        }
+      }
+
+      if (!clustered[currIdx]) {
+        clustered[currIdx] = 1;
+        componentIndices.push(currIdx);
+      }
+    }
+
+    if (componentIndices.length < ANOMALY_THRESHOLDS.clusterMinEvents) {
       continue;
     }
 
-    for (const member of neighbors) {
-      visited.add(member.id);
+    let latSum = 0;
+    let lonSum = 0;
+    let maxMagnitude = 0;
+    const eventIds: string[] = [];
+    let primaryRegion = 'Unknown';
+
+    for (const memberIdx of componentIndices) {
+      const member = events[memberIdx];
+      if (!member) {
+        continue;
+      }
+      if (eventIds.length === 0) {
+        primaryRegion = member.region;
+      }
+      latSum += member.latitude;
+      lonSum += member.longitude;
+      if (member.magnitude !== null && member.magnitude > maxMagnitude) {
+        maxMagnitude = member.magnitude;
+        primaryRegion = member.region;
+      }
+      eventIds.push(member.id);
       clusteredIds.add(member.id);
     }
 
-    const latSum = neighbors.reduce((sum, item) => sum + item.latitude, 0);
-    const lonSum = neighbors.reduce((sum, item) => sum + item.longitude, 0);
-    const maxMagnitude = neighbors.reduce(
-      (max, item) =>
-        item.magnitude !== null && item.magnitude > max ? item.magnitude : max,
-      0,
-    );
-
+    const anchorId = eventIds[0] ?? String(i);
     clusters.push({
-      id: `cluster-${seed.id}`,
-      region: seed.region,
-      count: neighbors.length,
+      id: `cluster-${anchorId}`,
+      region: primaryRegion,
+      count: componentIndices.length,
       maxMagnitude,
       centroid: {
-        lat: latSum / neighbors.length,
-        lon: lonSum / neighbors.length,
+        lat: latSum / componentIndices.length,
+        lon: lonSum / componentIndices.length,
       },
-      eventIds: neighbors.map((item) => item.id),
+      eventIds,
     });
   }
 

@@ -45,7 +45,7 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
     ├── types.ts                  USGS GeoJSON DTOs
     ├── mapper.ts                 payload validation and normalization
     ├── cache.ts                  memory and localStorage cache
-    └── usgs.ts                   HTTP transport with AbortController & timeout
+    └── usgs.ts                   singleflight transport, retry with jitter, AbortController
        │
        ▼
   src/hooks/
@@ -54,9 +54,10 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
        │
        ▼
   src/lib/
-    ├── anomalies.ts              severity rules, 6h Haversine clustering, alert summary
+    ├── anomalies.ts              severity rules, spatial-grid BFS clustering, alert summary
     ├── geo.ts                    Natural Earth TopoJSON projection & regional presets
     ├── queries.ts                buckets, 24h timeline, regions, filtering, pagination
+    ├── structures.ts             MinHeap (O(N log K) top-K) & binary search time slicing
     ├── format.ts                 region parsing, magnitude/depth/relative-time formatting
     └── seismic.ts                domain module exports
        │
@@ -84,11 +85,13 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
 - **Vendor code-splitting**: `vite.config.ts` isolates `react`, `recharts`/`d3`, and `d3-geo`/`world-atlas` into separate cacheable vendor chunks, keeping the main application chunk near 22 KB gzipped.
 - **Self-contained Natural Earth cartography**: Using `d3-geo` (`geoNaturalEarth1`) with `world-atlas` 110m TopoJSON coastlines and country borders renders an accurate dark vector globe with `Global`, `Pacific Ring`, `Americas`, and `Eurasia` focus presets without external map tile latency or rate limits.
 - **Stale-safe client cache**: `fetchEarthquakes` maintains a 45-second fresh cache in memory and `localStorage`. When a poll fails, `useEarthquakes` retains the last valid dataset, marks it `Stale`, and surfaces a retry banner instead of blanking the UI.
-- **Distance-based cluster detection**: USGS `place` strings vary across borders, so swarms are detected via Haversine distance (`>= 4` events within `50 km` and `6 hours`).
+- **Spatial-grid BFS density clustering**: `findSpatialClusters` indexes events into a `0.5°` lat/lon grid hash (`O(N)` average lookup with antimeridian wrap-around and cosine-scaled longitude radius) and expands density-connected swarms via an index-pointer BFS queue instead of `O(N²)` pairwise scans.
+- **Data structures & binary search (`src/lib/structures.ts`)**: `selectTopK` uses a generic `MinHeap<T>` for `O(R log K)` top-region selection, and `countEventsSince` computes 1-hour event cadence in `O(log N)` using binary search on descending time-sorted telemetry.
+- **Resilient API transport (`src/api/usgs.ts`)**: Coalesces concurrent requests via singleflight promise sharing, retries transient `429/5xx` or network errors once with jittered backoff (abort-safe), and skips redundant cache re-serialization when USGS `metadata.generated` is unchanged.
 
 ## Tradeoffs
 
-- **Pairwise clustering on the client**: Scanning pairwise distances works easily for ~200–400 daily events, though a larger feed like `all_month.geojson` would need spatial grid bucketing or a Web Worker.
+- **In-memory spatial grid vs. R-tree**: Fixed `0.5°` grid cells require zero tree rebalancing and stay fast up to tens of thousands of events; extreme polar latitudes degrade cell aspect ratio slightly, mitigated by cosine-scaled longitude search bounds.
 - **Numbered table pagination**: Showing 15, 25, or 50 rows per page keeps DOM size predictable during live updates while supporting automatic page jumping to any inspected event.
 - **Client-side TopoJSON detail**: 110m Natural Earth geometry balances crisp global coastlines with compact bundle weight; switching to 50m detail is a one-line import change in `src/lib/geo.ts`.
 

@@ -155,6 +155,7 @@ export function App() {
                 filteredCount={filteredEvents.length}
                 unusualEvents={anomalyAnalysis.unusualEvents}
                 clusterCount={anomalyAnalysis.clusters.length}
+                lastUpdated={lastUpdated}
               />
 
               <AlertBanner
