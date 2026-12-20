@@ -1,22 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  isAnomalyFilter,
-  type EventFilters,
-  type EventSort,
-  type SortDirection,
-  type SortField,
-} from '../lib/seismic';
-
-const DEFAULT_FILTERS: EventFilters = {
-  minMagnitude: 0,
-  regionQuery: '',
-  anomalyFilter: 'all',
-};
-
-const DEFAULT_SORT: EventSort = {
-  field: 'time',
-  direction: 'desc',
-};
+import { DEFAULT_FILTERS, DEFAULT_SORT } from '../config/seismic';
+import { isAnomalyFilter } from '../lib/queries';
+import type {
+  EventFilters,
+  EventSort,
+  SortDirection,
+  SortField,
+} from '../types/earthquake';
 
 function isSortField(value: string): value is SortField {
   return (

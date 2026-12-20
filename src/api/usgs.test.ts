@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FEED_CONFIG } from '../lib/constants';
+import { FEED_CONFIG } from '../config/seismic';
 import {
   EarthquakeApiError,
   fetchEarthquakes,

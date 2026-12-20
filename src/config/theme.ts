@@ -1,4 +1,9 @@
-import type { AlertLevel, AnomalyReason, SeverityLevel } from './constants';
+import type {
+  AlertLevel,
+  AnomalyReason,
+  SeverityLevel,
+} from '../types/earthquake';
+import { SEVERITY_RULES } from './seismic';
 
 export interface SeverityStyle {
   label: string;
@@ -9,10 +14,14 @@ export interface SeverityStyle {
   textClass: string;
 }
 
+function getRangeLabel(level: SeverityLevel): string {
+  return SEVERITY_RULES.find((rule) => rule.level === level)?.rangeLabel ?? '';
+}
+
 export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   minor: {
     label: 'Minor',
-    rangeLabel: '< 2.5',
+    rangeLabel: getRangeLabel('minor'),
     hex: '#71717a',
     pillClass: 'border-zinc-700/90 bg-zinc-800/70 text-zinc-300',
     dotClass: 'bg-zinc-400',
@@ -20,7 +29,7 @@ export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   },
   light: {
     label: 'Light',
-    rangeLabel: '2.5–4.4',
+    rangeLabel: getRangeLabel('light'),
     hex: '#38bdf8',
     pillClass: 'border-sky-500/35 bg-sky-500/10 text-sky-300',
     dotClass: 'bg-sky-400',
@@ -28,7 +37,7 @@ export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   },
   moderate: {
     label: 'Moderate',
-    rangeLabel: '4.5–4.9',
+    rangeLabel: getRangeLabel('moderate'),
     hex: '#eab308',
     pillClass: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
     dotClass: 'bg-amber-400',
@@ -36,7 +45,7 @@ export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   },
   strong: {
     label: 'Strong',
-    rangeLabel: '5.0–5.9',
+    rangeLabel: getRangeLabel('strong'),
     hex: '#f97316',
     pillClass: 'border-orange-500/45 bg-orange-500/15 text-orange-300',
     dotClass: 'bg-orange-400',
@@ -44,7 +53,7 @@ export const SEVERITY_THEME: Record<SeverityLevel, SeverityStyle> = {
   },
   major: {
     label: 'Major',
-    rangeLabel: '6.0+',
+    rangeLabel: getRangeLabel('major'),
     hex: '#f43f5e',
     pillClass: 'border-rose-500/50 bg-rose-500/15 text-rose-200',
     dotClass: 'bg-rose-400',

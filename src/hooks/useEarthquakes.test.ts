@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EarthquakeEvent } from '../api/types';
+import type { EarthquakeEvent } from '../types/earthquake';
 import * as usgsApi from '../api/usgs';
 import { useEarthquakes } from './useEarthquakes';
 

@@ -1,9 +1,10 @@
 import { RotateCcw, Search } from 'lucide-react';
 import {
-  isAnomalyFilter,
-  type AnomalyFilter,
-  type EventFilters,
-} from '../lib/seismic';
+  ANOMALY_FILTER_OPTIONS,
+  MAGNITUDE_FILTER_PRESETS,
+} from '../config/seismic';
+import { isAnomalyFilter } from '../lib/queries';
+import type { EventFilters } from '../types/earthquake';
 
 interface FiltersProps {
   filters: EventFilters;
@@ -12,22 +13,6 @@ interface FiltersProps {
   onChange: (next: EventFilters) => void;
   onReset: () => void;
 }
-
-const MAG_PRESETS: ReadonlyArray<{ label: string; value: number }> = [
-  { label: 'All', value: 0 },
-  { label: 'M 2.5+', value: 2.5 },
-  { label: 'M 4.0+', value: 4.0 },
-  { label: 'M 5.0+', value: 5.0 },
-];
-
-const ANOMALY_OPTIONS: ReadonlyArray<{ label: string; value: AnomalyFilter }> = [
-  { label: 'All events', value: 'all' },
-  { label: 'Any unusual', value: 'any' },
-  { label: 'Strong (M5.0+)', value: 'strong' },
-  { label: 'Shallow (<=10 km)', value: 'shallow' },
-  { label: '6h Cluster', value: 'cluster' },
-  { label: 'Tsunami flag', value: 'tsunami' },
-];
 
 export function Filters({
   filters,
@@ -68,7 +53,7 @@ export function Filters({
           className="inline-flex h-8 items-center rounded-md border border-zinc-800 bg-[#09090b] p-0.5"
           aria-label="Minimum magnitude"
         >
-          {MAG_PRESETS.map((preset) => {
+          {MAGNITUDE_FILTER_PRESETS.map((preset) => {
             const active = filters.minMagnitude === preset.value;
             return (
               <button
@@ -99,7 +84,7 @@ export function Filters({
           }}
           className="h-8 cursor-pointer rounded-md border border-zinc-800 bg-[#09090b] px-2.5 text-xs font-medium text-zinc-200 focus:border-zinc-600 focus:outline-none"
         >
-          {ANOMALY_OPTIONS.map((opt) => (
+          {ANOMALY_FILTER_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>

@@ -1,7 +1,7 @@
 import { Radio, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FEED_CONFIG } from '../lib/constants';
-import { formatClockTime, formatTimeAgo } from '../lib/format';
+import { FEED_CONFIG } from '../../config/seismic';
+import { formatClockTime, formatTimeAgo } from '../../lib/format';
 
 interface HeaderBarProps {
   lastUpdated: number | null;
@@ -43,7 +43,7 @@ export function HeaderBar({
               Seismic Monitor
             </h1>
             <p className="text-[11px] text-zinc-500">
-              USGS 24h GeoJSON · 60s poll
+              USGS 24h GeoJSON · {FEED_CONFIG.pollIntervalMs / 1000}s poll
             </p>
           </div>
         </div>

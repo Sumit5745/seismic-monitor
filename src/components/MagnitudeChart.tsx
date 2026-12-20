@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import type { EarthquakeEvent } from '../api/types';
-import { ANOMALY_THRESHOLDS, type AnomalyReason } from '../lib/constants';
-import type { HourlyActivityPoint, MagnitudeBucket } from '../lib/seismic';
-import { SEVERITY_THEME } from '../lib/theme';
+import {
+  ANOMALY_THRESHOLDS,
+  SEVERITY_LEGEND_ORDER,
+} from '../config/seismic';
+import { SEVERITY_THEME } from '../config/theme';
+import type {
+  AnomalyReason,
+  EarthquakeEvent,
+  HourlyActivityPoint,
+  MagnitudeBucket,
+} from '../types/earthquake';
 import { DepthScatterView } from './charts/DepthScatterView';
 import { MagnitudeBarView } from './charts/MagnitudeBarView';
 import { TimelineChartView } from './charts/TimelineChartView';
@@ -16,8 +23,6 @@ interface MagnitudeChartProps {
 }
 
 type ChartView = 'magnitude' | 'timeline' | 'depth';
-
-const LEGEND_LEVELS = ['minor', 'light', 'moderate', 'strong'] as const;
 
 const VIEW_DESCRIPTIONS: Record<
   ChartView,
@@ -128,7 +133,7 @@ export function MagnitudeChart({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            {LEGEND_LEVELS.map((level) => (
+            {SEVERITY_LEGEND_ORDER.map((level) => (
               <span key={level} className="flex items-center gap-1.5">
                 <span
                   className={`h-2 w-2 rounded-full ${SEVERITY_THEME[level].dotClass}`}

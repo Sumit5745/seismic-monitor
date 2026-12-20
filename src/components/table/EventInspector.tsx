@@ -1,7 +1,7 @@
 import { ExternalLink, X } from 'lucide-react';
 import { useEffect } from 'react';
-import type { EarthquakeEvent } from '../../api/types';
 import { formatDepth, formatMagnitude } from '../../lib/format';
+import type { EarthquakeEvent } from '../../types/earthquake';
 
 interface EventInspectorProps {
   event: EarthquakeEvent;

@@ -10,11 +10,11 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import type { EarthquakeEvent } from '../../api/types';
-import { ANOMALY_THRESHOLDS, type AnomalyReason } from '../../lib/constants';
+import { ANOMALY_THRESHOLDS } from '../../config/seismic';
+import { CHART_COLORS, SEVERITY_THEME } from '../../config/theme';
+import { classifySeverity } from '../../lib/anomalies';
 import { formatDepth, formatMagnitude } from '../../lib/format';
-import { classifySeverity } from '../../lib/seismic';
-import { CHART_COLORS, SEVERITY_THEME } from '../../lib/theme';
+import type { AnomalyReason, EarthquakeEvent } from '../../types/earthquake';
 
 interface DepthScatterViewProps {
   events: EarthquakeEvent[];
@@ -140,7 +140,12 @@ export function DepthScatterView({
           animationDuration={420}
           className="cursor-pointer"
           onClick={(item) => {
-            if (item && typeof item === 'object' && 'payload' in item && isScatterPoint(item.payload)) {
+            if (
+              item &&
+              typeof item === 'object' &&
+              'payload' in item &&
+              isScatterPoint(item.payload)
+            ) {
               onSelectEvent(item.payload.id);
             }
           }}

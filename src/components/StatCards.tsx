@@ -1,8 +1,9 @@
 import { Activity, AlertTriangle, Clock, Gauge } from 'lucide-react';
-import type { EarthquakeEvent } from '../api/types';
+import { ANOMALY_THRESHOLDS } from '../config/seismic';
+import { SEVERITY_THEME } from '../config/theme';
+import { classifySeverity } from '../lib/anomalies';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../lib/format';
-import { classifySeverity, type UnusualEvent } from '../lib/seismic';
-import { SEVERITY_THEME } from '../lib/theme';
+import type { EarthquakeEvent, UnusualEvent } from '../types/earthquake';
 
 interface StatCardsProps {
   events: EarthquakeEvent[];
@@ -53,7 +54,7 @@ export function StatCards({
         </div>
         <p className="mt-1.5 text-xs text-zinc-500">
           {clusterCount > 0
-            ? `${clusterCount} active 6h cluster${clusterCount > 1 ? 's' : ''}`
+            ? `${clusterCount} active ${ANOMALY_THRESHOLDS.clusterWindowHours}h cluster${clusterCount > 1 ? 's' : ''}`
             : 'Global USGS network'}
         </p>
       </div>
@@ -123,7 +124,9 @@ export function StatCards({
           </span>
         </div>
         <p className="mt-1.5 text-xs text-zinc-500">
-          M5.0+, shallow M4+, 6h swarm, tsunami
+          M{ANOMALY_THRESHOLDS.strongMagnitude.toFixed(1)}+, shallow M
+          {ANOMALY_THRESHOLDS.shallowMinMagnitude.toFixed(0)}+,{' '}
+          {ANOMALY_THRESHOLDS.clusterWindowHours}h swarm, tsunami
         </p>
       </div>
     </section>

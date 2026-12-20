@@ -1,20 +1,21 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { EarthquakeEvent } from '../api/types';
-import { UI_LIMITS, type AnomalyReason } from '../lib/constants';
+import { UI_LIMITS } from '../config/seismic';
+import { ANOMALY_THEME, SEVERITY_THEME } from '../config/theme';
+import { classifySeverity } from '../lib/anomalies';
 import {
   formatDepth,
   formatEventTimestamp,
   formatMagnitude,
   formatTimeAgo,
 } from '../lib/format';
-import {
-  classifySeverity,
-  getPaginationRange,
-  type EventSort,
-  type SortField,
-} from '../lib/seismic';
-import { ANOMALY_THEME, SEVERITY_THEME } from '../lib/theme';
+import { getPaginationRange } from '../lib/queries';
+import type {
+  AnomalyReason,
+  EarthquakeEvent,
+  EventSort,
+  SortField,
+} from '../types/earthquake';
 import { EventInspector } from './table/EventInspector';
 import { TablePagination } from './table/TablePagination';
 

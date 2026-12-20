@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { EarthquakeEvent } from '../api/types';
+import type { EarthquakeEvent } from '../types/earthquake';
 import { EventTable } from './EventTable';
 
 function buildEvents(count: number): EarthquakeEvent[] {

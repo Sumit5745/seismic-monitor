@@ -1,74 +1,37 @@
-import type { EarthquakeEvent } from '../api/types';
 import {
+  ANOMALY_REASON_ORDER,
+  MAGNITUDE_BUCKET_DEFS,
   UI_LIMITS,
-  type AnomalyReason,
-  type SeverityLevel,
-} from './constants';
-
-export interface MagnitudeBucket {
-  range: string;
-  label: string;
-  severity: SeverityLevel;
-  count: number;
-  unusualCount: number;
-}
-
-export interface HourlyActivityPoint {
-  hourLabel: string;
-  count: number;
-  unusualCount: number;
-  maxMagnitude: number;
-}
-
-export interface RegionSummary {
-  region: string;
-  count: number;
-  maxMagnitude: number | null;
-  avgDepthKm: number;
-  sharePct: number;
-  unusualCount: number;
-  centroidLat: number;
-  centroidLon: number;
-}
-
-export type SortField = 'time' | 'magnitude' | 'depth' | 'place';
-export type SortDirection = 'asc' | 'desc';
-export type AnomalyFilter = 'all' | 'any' | AnomalyReason;
-
-export interface EventFilters {
-  minMagnitude: number;
-  regionQuery: string;
-  anomalyFilter: AnomalyFilter;
-}
-
-export interface EventSort {
-  field: SortField;
-  direction: SortDirection;
-}
+} from '../config/seismic';
+import type {
+  AnomalyFilter,
+  AnomalyReason,
+  EarthquakeEvent,
+  EventFilters,
+  EventSort,
+  HourlyActivityPoint,
+  MagnitudeBucket,
+  RegionSummary,
+} from '../types/earthquake';
 
 export function isAnomalyFilter(value: string): value is AnomalyFilter {
-  return (
-    value === 'all' ||
-    value === 'any' ||
-    value === 'strong' ||
-    value === 'shallow' ||
-    value === 'cluster' ||
-    value === 'tsunami'
-  );
+  if (value === 'all' || value === 'any') {
+    return true;
+  }
+  return ANOMALY_REASON_ORDER.some((reason) => reason === value);
 }
 
 export function buildMagnitudeBuckets(
   events: EarthquakeEvent[],
   anomalyMap: Record<string, AnomalyReason[]> = {},
 ): MagnitudeBucket[] {
-  const buckets: MagnitudeBucket[] = [
-    { range: '<1.0', label: '< 1.0', severity: 'minor', count: 0, unusualCount: 0 },
-    { range: '1.0-1.9', label: '1.0–1.9', severity: 'minor', count: 0, unusualCount: 0 },
-    { range: '2.0-2.9', label: '2.0–2.9', severity: 'light', count: 0, unusualCount: 0 },
-    { range: '3.0-3.9', label: '3.0–3.9', severity: 'light', count: 0, unusualCount: 0 },
-    { range: '4.0-4.9', label: '4.0–4.9', severity: 'moderate', count: 0, unusualCount: 0 },
-    { range: '5.0+', label: '5.0+', severity: 'strong', count: 0, unusualCount: 0 },
-  ];
+  const buckets: MagnitudeBucket[] = MAGNITUDE_BUCKET_DEFS.map((def) => ({
+    range: def.range,
+    label: def.label,
+    severity: def.severity,
+    count: 0,
+    unusualCount: 0,
+  }));
 
   for (const event of events) {
     const mag = event.magnitude;
@@ -76,15 +39,10 @@ export function buildMagnitudeBuckets(
       continue;
     }
 
-    let idx = 0;
-    if (mag < 1) idx = 0;
-    else if (mag < 2) idx = 1;
-    else if (mag < 3) idx = 2;
-    else if (mag < 4) idx = 3;
-    else if (mag < 5) idx = 4;
-    else idx = 5;
-
-    const bucket = buckets[idx];
+    const idx = MAGNITUDE_BUCKET_DEFS.findIndex(
+      (def) => def.maxExclusive === null || mag < def.maxExclusive,
+    );
+    const bucket = idx !== -1 ? buckets[idx] : buckets[buckets.length - 1];
     if (bucket) {
       bucket.count += 1;
       if (anomalyMap[event.id]?.length) {

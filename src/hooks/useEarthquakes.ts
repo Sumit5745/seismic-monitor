@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EarthquakeEvent } from '../api/types';
 import {
   EarthquakeApiError,
   fetchEarthquakes,
   readCachedEarthquakes,
 } from '../api/usgs';
-import { FEED_CONFIG } from '../lib/constants';
+import { FEED_CONFIG } from '../config/seismic';
+import type { EarthquakeEvent } from '../types/earthquake';
 
 export interface UseEarthquakesResult {
   events: EarthquakeEvent[];

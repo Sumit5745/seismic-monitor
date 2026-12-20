@@ -1,46 +1,19 @@
-import type { EarthquakeEvent } from '../api/types';
 import {
   ALERT_LEVEL_ORDER,
   ALERT_PLAYBOOK,
   ANOMALY_THRESHOLDS,
-  type ActionCard,
-  type AlertLevel,
-  type AnomalyReason,
-  type SeverityLevel,
-} from './constants';
-
-export interface UnusualEvent {
-  event: EarthquakeEvent;
-  reasons: AnomalyReason[];
-  summary: string;
-}
-
-export interface ClusterGroup {
-  id: string;
-  region: string;
-  count: number;
-  maxMagnitude: number;
-  centroid: {
-    lat: number;
-    lon: number;
-  };
-  eventIds: string[];
-}
-
-export interface AnomalyAnalysis {
-  unusualEvents: UnusualEvent[];
-  clusters: ClusterGroup[];
-  anomalyMap: Record<string, AnomalyReason[]>;
-  reasonCounts: Record<AnomalyReason, number>;
-}
-
-export interface AlertSummary {
-  level: AlertLevel;
-  headline: string;
-  rationale: string;
-  activeCard: ActionCard;
-  allCards: ActionCard[];
-}
+  SEVERITY_RULES,
+} from '../config/seismic';
+import type {
+  AlertLevel,
+  AlertSummary,
+  AnomalyAnalysis,
+  AnomalyReason,
+  ClusterGroup,
+  EarthquakeEvent,
+  SeverityLevel,
+  UnusualEvent,
+} from '../types/earthquake';
 
 const REASON_WEIGHT: Record<AnomalyReason, number> = {
   tsunami: 4,
@@ -50,18 +23,18 @@ const REASON_WEIGHT: Record<AnomalyReason, number> = {
 };
 
 export function classifySeverity(magnitude: number | null): SeverityLevel {
-  if (magnitude === null || !Number.isFinite(magnitude) || magnitude < 2.5) {
+  if (magnitude === null || !Number.isFinite(magnitude)) {
     return 'minor';
   }
-  if (magnitude < 4.5) {
-    return 'light';
+
+  for (const rule of SEVERITY_RULES) {
+    const aboveMin = rule.minExclusive === null || magnitude >= rule.minExclusive;
+    const belowMax = rule.maxExclusive === null || magnitude < rule.maxExclusive;
+    if (aboveMin && belowMax) {
+      return rule.level;
+    }
   }
-  if (magnitude < ANOMALY_THRESHOLDS.strongMagnitude) {
-    return 'moderate';
-  }
-  if (magnitude < ANOMALY_THRESHOLDS.majorMagnitude) {
-    return 'strong';
-  }
+
   return 'major';
 }
 
@@ -149,14 +122,19 @@ function describeAnomalyReasons(
     labels.push('Tsunami flag active');
   }
   if (reasons.includes('strong')) {
-    const magText = event.magnitude !== null ? `M${event.magnitude.toFixed(1)}` : 'M5.0+';
+    const magText =
+      event.magnitude !== null
+        ? `M${event.magnitude.toFixed(1)}`
+        : `M${ANOMALY_THRESHOLDS.strongMagnitude.toFixed(1)}+`;
     labels.push(`Strong event (${magText})`);
   }
   if (reasons.includes('shallow')) {
-    labels.push(`Shallow depth (${event.depthKm.toFixed(1)} km) with M4.0+`);
+    labels.push(
+      `Shallow depth (${event.depthKm.toFixed(1)} km) with M${ANOMALY_THRESHOLDS.shallowMinMagnitude.toFixed(1)}+`,
+    );
   }
   if (reasons.includes('cluster')) {
-    labels.push('Part of localized 6h swarm');
+    labels.push(`Part of localized ${ANOMALY_THRESHOLDS.clusterWindowHours}h swarm`);
   }
   return labels.join(' · ');
 }
@@ -250,8 +228,7 @@ export function deriveAlertSummary(
 
   let level: AlertLevel = 'normal';
   let headline = 'Background seismicity within expected range';
-  let rationale =
-    'No M5.0+ earthquakes, shallow M4.0+ ruptures, dense 6h clusters, or tsunami advisories in the past 24 hours.';
+  let rationale = ALERT_PLAYBOOK.normal.trigger;
 
   if (hasTsunami || hasMajor) {
     level = 'critical';
@@ -260,11 +237,11 @@ export function deriveAlertSummary(
       : `Major M${(maxMagEvent?.magnitude ?? ANOMALY_THRESHOLDS.majorMagnitude).toFixed(1)} earthquake recorded`;
     rationale = hasTsunami
       ? 'USGS flagged at least one event with an active tsunami indicator. Follow coastal bulletins immediately.'
-      : `Strongest rupture in ${maxMagEvent?.place ?? 'active zone'} crosses the M6.0 critical threshold.`;
+      : `Strongest rupture in ${maxMagEvent?.place ?? 'active zone'} crosses the M${ANOMALY_THRESHOLDS.majorMagnitude.toFixed(1)} critical threshold.`;
   } else if (hasStrong) {
     level = 'warning';
     const strongCount = analysis.reasonCounts.strong;
-    headline = `${strongCount} strong earthquake${strongCount > 1 ? 's' : ''} (M5.0+) in the last 24h`;
+    headline = `${strongCount} strong earthquake${strongCount > 1 ? 's' : ''} (M${ANOMALY_THRESHOLDS.strongMagnitude.toFixed(1)}+) in the last 24h`;
     rationale = `Peak event at M${(maxMagEvent?.magnitude ?? ANOMALY_THRESHOLDS.strongMagnitude).toFixed(1)} near ${maxMagEvent?.place ?? 'unknown location'}.`;
   } else if (hasShallow || hasCluster) {
     level = 'watch';
@@ -275,7 +252,9 @@ export function deriveAlertSummary(
       );
     }
     if (hasShallow) {
-      parts.push('shallow M4.0+ rupture activity');
+      parts.push(
+        `shallow M${ANOMALY_THRESHOLDS.shallowMinMagnitude.toFixed(1)}+ rupture activity`,
+      );
     }
     headline = `Elevated seismic pattern: ${parts.join(' and ')}`;
     rationale =

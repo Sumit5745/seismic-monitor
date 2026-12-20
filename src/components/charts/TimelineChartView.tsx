@@ -8,8 +8,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { HourlyActivityPoint } from '../../lib/seismic';
-import { CHART_COLORS } from '../../lib/theme';
+import { CHART_COLORS } from '../../config/theme';
+import type { HourlyActivityPoint } from '../../types/earthquake';
 
 interface TimelineChartViewProps {
   timeline: HourlyActivityPoint[];

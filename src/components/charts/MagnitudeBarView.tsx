@@ -8,8 +8,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { MagnitudeBucket } from '../../lib/seismic';
-import { CHART_COLORS, SEVERITY_THEME } from '../../lib/theme';
+import { CHART_COLORS, SEVERITY_THEME } from '../../config/theme';
+import type { MagnitudeBucket } from '../../types/earthquake';
 
 interface MagnitudeBarViewProps {
   buckets: MagnitudeBucket[];

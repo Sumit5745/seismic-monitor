@@ -1,12 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActionCards } from './components/ActionCards';
+import { ActionCards } from './components/alerts/ActionCards';
 import { AlertBanner } from './components/AlertBanner';
-import { DashboardSkeleton } from './components/DashboardSkeleton';
-import { ErrorBoundary } from './components/ErrorBoundary';
 import { EventTable } from './components/EventTable';
-import { FeedErrorState, StaleFeedNotice } from './components/FeedNotice';
+import { DashboardSkeleton } from './components/feedback/DashboardSkeleton';
+import { ErrorBoundary } from './components/feedback/ErrorBoundary';
+import {
+  FeedErrorState,
+  StaleFeedNotice,
+} from './components/feedback/FeedNotice';
 import { Filters } from './components/Filters';
-import { HeaderBar } from './components/HeaderBar';
+import { HeaderBar } from './components/layout/HeaderBar';
 import { MagnitudeChart } from './components/MagnitudeChart';
 import { RegionList } from './components/RegionList';
 import { StatCards } from './components/StatCards';
@@ -19,8 +22,8 @@ import {
   deriveAlertSummary,
   detectAnomalies,
   filterAndSortEvents,
-  type AnomalyFilter,
 } from './lib/seismic';
+import type { AnomalyFilter } from './types/earthquake';
 
 export function App() {
   const {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EarthquakeEvent } from '../api/types';
+import type { EarthquakeEvent } from '../types/earthquake';
 import {
   extractRegion,
   formatDepth,

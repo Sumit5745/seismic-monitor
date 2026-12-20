@@ -1,4 +1,4 @@
-export type UsgsAlertLevel = 'green' | 'yellow' | 'orange' | 'red';
+import type { UsgsAlertLevel } from '../types/earthquake';
 
 export interface UsgsFeedMetadata {
   generated: number;
@@ -46,30 +46,4 @@ export interface UsgsGeoJsonResponse {
   type: 'FeatureCollection';
   metadata: UsgsFeedMetadata;
   features: UsgsFeature[];
-}
-
-export interface EarthquakeEvent {
-  id: string;
-  magnitude: number | null;
-  place: string;
-  region: string;
-  time: number;
-  updated: number;
-  url: string;
-  felt: number | null;
-  tsunami: boolean;
-  usgsAlert: UsgsAlertLevel | null;
-  status: string;
-  significance: number;
-  magType: string | null;
-  longitude: number;
-  latitude: number;
-  depthKm: number;
-}
-
-export interface EarthquakeFeedResult {
-  events: EarthquakeEvent[];
-  generatedAt: number;
-  fetchedAt: number;
-  source: 'live' | 'cache';
 }

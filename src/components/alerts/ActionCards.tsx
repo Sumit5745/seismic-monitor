@@ -1,6 +1,6 @@
 import { ShieldAlert } from 'lucide-react';
-import type { ActionCard, AlertLevel } from '../lib/constants';
-import { ALERT_LEVEL_THEME } from '../lib/theme';
+import { ALERT_LEVEL_THEME } from '../../config/theme';
+import type { ActionCard, AlertLevel } from '../../types/earthquake';
 
 interface ActionCardsProps {
   activeLevel: AlertLevel;

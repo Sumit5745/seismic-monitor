@@ -1,12 +1,14 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
-import {
-  UI_LIMITS,
-  type AlertLevel,
-  type AnomalyReason,
-} from '../lib/constants';
+import { ANOMALY_REASON_ORDER, UI_LIMITS } from '../config/seismic';
+import { ALERT_LEVEL_THEME, ANOMALY_THEME } from '../config/theme';
 import { formatMagnitude, formatTimeAgo } from '../lib/format';
-import type { AlertSummary, AnomalyFilter, UnusualEvent } from '../lib/seismic';
-import { ALERT_LEVEL_THEME, ANOMALY_THEME } from '../lib/theme';
+import type {
+  AlertLevel,
+  AlertSummary,
+  AnomalyFilter,
+  AnomalyReason,
+  UnusualEvent,
+} from '../types/earthquake';
 
 interface AlertBannerProps {
   alertSummary: AlertSummary;
@@ -25,13 +27,6 @@ const LEVEL_ICONS: Record<AlertLevel, typeof Info> = {
   critical: AlertOctagon,
 };
 
-const REASON_ORDER: readonly AnomalyReason[] = [
-  'tsunami',
-  'strong',
-  'shallow',
-  'cluster',
-];
-
 export function AlertBanner({
   alertSummary,
   unusualEvents,
@@ -44,7 +39,9 @@ export function AlertBanner({
   const theme = ALERT_LEVEL_THEME[alertSummary.level];
   const Icon = LEVEL_ICONS[alertSummary.level];
   const topAnomalies = unusualEvents.slice(0, UI_LIMITS.topBannerAnomalies);
-  const activeReasons = REASON_ORDER.filter((reason) => reasonCounts[reason] > 0);
+  const activeReasons = ANOMALY_REASON_ORDER.filter(
+    (reason) => reasonCounts[reason] > 0,
+  );
 
   return (
     <section
