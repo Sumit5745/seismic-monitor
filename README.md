@@ -1,71 +1,67 @@
 # Seismic Monitor
 
-Live earthquake monitoring dashboard built on the USGS 24-hour GeoJSON feed (`all_day.geojson`). It surfaces current global activity, flags unusual seismic patterns, highlights anomalous events across charts and tables, and maps each alert level to concrete preparedness steps.
+Client-side earthquake monitoring dashboard powered by the USGS 24-hour GeoJSON feed (`all_day.geojson`). Shows live global activity, detects unusual patterns (strong magnitudes, shallow ruptures, 6-hour spatial swarms, tsunami flags), and maps active alert levels to response steps.
 
 ## Setup
 
-Prerequisites: Node 20+ and npm.
+Requires Node 20+ and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Available scripts:
+Scripts:
 
-- `npm run dev` — start local Vite dev server
-- `npm run build` — run TypeScript project check (`tsc -b`) and build production bundle
-- `npm test` — run Vitest unit tests (`src/lib` and `src/api`)
-- `npm run lint` — run Oxlint checks
+- `npm run dev` — start Vite dev server
+- `npm run build` — run `tsc -b` and build production assets
+- `npm test` — run Vitest suite
+- `npm run lint` — run Oxlint
 
 ## Architecture
 
 ```
-USGS GeoJSON Feed (all_day.geojson)
-        │
-        ▼
-  src/api/usgs.ts        fetch + AbortController + 12s timeout + localStorage/memory cache
-        │
-        ▼
-  src/hooks/useEarthquakes.ts   60s polling, stale detection (>90s or failed refresh)
-        │
-        ▼
+USGS Feed (all_day.geojson)
+       │
+       ▼
+  src/api/usgs.ts            fetch + AbortController + 12s timeout + memory/localStorage cache
+       │
+       ▼
+  src/hooks/useEarthquakes.ts  60s polling, stale tracking (>90s or refresh failure)
+       │
+       ▼
   src/lib/
-    ├── seismic.ts       pure analysis: severity, 6h spatial clusters, anomalies,
-    │                    hourly timeline, magnitude buckets, region breakdown, filters
-    ├── severity.ts      centralized severity and anomaly color palette
-    ├── worldLand.ts     simplified landmass polygons and equirectangular projection
-    └── format.ts        region normalization, magnitude/depth/relative-time formatting
-        │
-        ▼
+    ├── seismic.ts           severity classification, 6h Haversine clustering,
+    │                        anomaly flags, alert summary, buckets, timeline, filters
+    ├── severity.ts          shared severity & anomaly color tokens
+    └── format.ts            region extraction, magnitude/depth/relative-time formatting
+       │
+       ▼
   src/components/
-    ├── StatCards               24h count, strongest event, latest event, unusual count
-    ├── AlertBanner             live/stale indicator, reason filter pills, anomaly cards
-    ├── MagnitudeChart          Recharts distribution colored by severity band
-    ├── ActivityTimelineChart   Recharts 24h hourly cadence (standard vs unusual)
-    ├── RegionList              epicenter scatter plot + clickable region frequency bars
-    ├── ActionCards             response checklist across Normal / Watch / Warning / Critical
-    ├── Filters                 region search, magnitude presets, anomaly type selector
-    └── EventTable              sortable table with highlighted unusual rows and USGS links
+    ├── StatCards            24h count, peak magnitude, latest event, unusual count
+    ├── AlertBanner          live/stale status, anomaly filter pills, flagged event cards
+    ├── MagnitudeChart       Recharts distribution (by severity) & 24h timeline toggle
+    ├── RegionList           coordinate scatter plot + clickable region bars
+    ├── ActionCards          guidance checklist per alert level
+    ├── Filters              region search, magnitude presets, anomaly selector
+    └── EventTable           sortable paginated table with inline event inspector
 ```
 
-## Key Decisions
+## Decisions
 
-- **Pure domain layer (`src/lib/`)**: All anomaly detection, severity classification, clustering, timeline bucketing, filtering, and formatting live outside React components. Components remain focused on layout and interaction, and domain rules are tested directly in Vitest.
-- **Centralized severity palette (`src/lib/severity.ts`)**: Magnitude severity bands (`minor`, `light`, `moderate`, `strong`, `major`) share one color mapping across `StatCards`, `MagnitudeChart`, `RegionList`, and `EventTable`.
-- **Resilient client-side caching**: `fetchEarthquakes` maintains an in-memory and `localStorage` cache with a 45-second fresh window. If a scheduled 60-second poll fails or times out, the hook keeps the last valid dataset visible, marks it `Stale`, and surfaces a retry banner instead of clearing the dashboard.
-- **Equirectangular SVG plot instead of a heavy map SDK**: Pulling in Leaflet or Mapbox adds tile dependencies, API keys, and bundle weight. A lightweight SVG coordinate plot paired with clickable regional breakdown bars answers "where is activity concentrated" without external map tiles failing offline.
-- **Cluster detection via Haversine distance**: Grouping purely by the USGS `place` string misses cross-border swarms. Checking for 4 or more events within 50 km over a 6-hour window catches localized swarms regardless of naming differences.
+- **Pure domain functions (`src/lib/`)**: Keeping anomaly detection, clustering, bucketing, and sorting outside React lets components stay small and makes behavior straightforward to test in Vitest without mocking timers or DOM state.
+- **Stale-safe client cache**: `fetchEarthquakes` keeps a 45-second fresh cache in memory and `localStorage`. When a 60-second poll fails, the hook retains the last valid dataset, marks it `Stale`, and exposes a retry banner instead of blanking the UI.
+- **Lightweight SVG coordinate plot**: Rather than pulling in Leaflet or Mapbox tiles, `RegionList` plots epicenters directly in SVG alongside clickable regional counts. That keeps the bundle self-contained and resilient offline.
+- **Distance-based cluster detection**: USGS `place` strings vary across borders, so swarms are detected via Haversine distance (`>= 4` events within `50 km` and `6 hours`).
 
 ## Tradeoffs
 
-- **Client-side clustering complexity**: `findSpatialClusters` scans pairwise distances across the 24-hour feed. For typical USGS daily volumes (150–400 events), this runs in a few milliseconds, though a 30-day feed (`all_month.geojson`) would benefit from spatial grid indexing or a Web Worker.
-- **Table cap at 100 rows**: Rendering the top 100 sorted/filtered rows keeps DOM updates fast during live polls. Adding virtualization would let users browse every micro-quake without pagination or caps.
-- **No coastline basemap**: The SVG scatter plot draws latitude/longitude graticules rather than continental polygons to keep bundle size small; adding a simplified TopoJSON world outline later is straightforward.
+- **Pairwise clustering on the client**: Scanning pairwise distances works easily for ~200–400 daily events, though a larger feed like `all_month.geojson` would need spatial grid bucketing or a Web Worker.
+- **Incremental table paging**: Showing 25 rows at a time with expand controls keeps DOM size predictable during live updates instead of rendering hundreds of rows on mount.
+- **No basemap polygons**: The coordinate plot uses graticules without continent vectors to avoid shipping heavy map geometry.
 
 ## Next Steps
 
-- Add a simplified world landmass SVG path layer behind the coordinate scatter plot.
-- Support switching between USGS feed windows (`all_hour`, `all_day`, `all_week`) with separate cache keys.
-- Add an event detail drawer showing felt reports (`cdi`/`mmi`), azimuthal gap, and direct link to the USGS ShakeMap when present.
-- Persist user filter preferences in URL query parameters for shareable views.
+- Add a toggle for USGS `all_hour` and `all_week` feeds with separate cache entries.
+- Add optional simplified TopoJSON landmass paths behind the coordinate plot.
+- Sync active magnitude and region filters with URL query parameters.

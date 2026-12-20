@@ -183,18 +183,7 @@ function writeCachedEarthquakes(entry: CacheEntry): void {
       window.localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
     }
   } catch {
-    // Ignore storage quota or private-mode errors
-  }
-}
-
-export function clearEarthquakeCache(): void {
-  memoryCache = null;
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(CACHE_KEY);
-    }
-  } catch {
-    // Ignore storage errors
+    // Storage quota or private mode unavailable
   }
 }
 

@@ -1,7 +1,6 @@
 import { AlertCircle, Radio, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ActionCards } from './components/ActionCards';
-import { ActivityTimelineChart } from './components/ActivityTimelineChart';
 import { AlertBanner } from './components/AlertBanner';
 import { DashboardSkeleton } from './components/DashboardSkeleton';
 import { EventTable } from './components/EventTable';
@@ -127,12 +126,11 @@ export function App() {
 
   const handleFocusFromBanner = (eventId: string) => {
     setFocusedEventId(eventId);
-    setFilters((prev) => ({
-      ...prev,
+    setFilters({
       minMagnitude: 0,
       regionQuery: '',
       anomalyFilter: 'any',
-    }));
+    });
     scrollToEventRow(eventId);
   };
 
@@ -188,7 +186,7 @@ export function App() {
               type="button"
               onClick={refresh}
               disabled={isRefreshing}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -204,7 +202,7 @@ export function App() {
         {error && events.length > 0 && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/25 px-4 py-2.5 text-xs text-amber-200"
+            className="animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/25 px-4 py-2.5 text-xs text-amber-200"
           >
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
@@ -244,7 +242,7 @@ export function App() {
             </button>
           </div>
         ) : (
-          <>
+          <div className="animate-fade-in space-y-5">
             <StatCards
               events={events}
               filteredCount={filteredEvents.length}
@@ -266,24 +264,25 @@ export function App() {
               <div className="lg:col-span-6">
                 <MagnitudeChart
                   buckets={magnitudeBuckets}
-                  totalEvents={filteredEvents.length}
-                />
-              </div>
-              <div className="lg:col-span-6">
-                <ActivityTimelineChart
                   timeline={hourlyTimeline}
                   totalEvents={filteredEvents.length}
                 />
               </div>
+              <div className="lg:col-span-6">
+                <RegionList
+                  events={filteredEvents}
+                  regions={regions}
+                  anomalyMap={anomalyAnalysis.anomalyMap}
+                  activeRegionQuery={filters.regionQuery}
+                  onSelectRegion={handleSelectRegion}
+                  onSelectEvent={handleFocusFromMap}
+                />
+              </div>
             </div>
 
-            <RegionList
-              events={filteredEvents}
-              regions={regions}
-              anomalyMap={anomalyAnalysis.anomalyMap}
-              activeRegionQuery={filters.regionQuery}
-              onSelectRegion={handleSelectRegion}
-              onSelectEvent={handleFocusFromMap}
+            <ActionCards
+              activeLevel={alertSummary.level}
+              cards={alertSummary.allCards}
             />
 
             <Filters
@@ -303,12 +302,7 @@ export function App() {
               onSortChange={handleSortChange}
               onResetFilters={handleResetFilters}
             />
-
-            <ActionCards
-              activeLevel={alertSummary.level}
-              cards={alertSummary.allCards}
-            />
-          </>
+          </div>
         )}
       </main>
     </div>

@@ -16,7 +16,6 @@ import {
   filterAndSortEvents,
   haversineDistanceKm,
 } from './seismic';
-import { projectLonLat, WORLD_LAND_PATHS } from './worldLand';
 
 function makeEvent(overrides: Partial<EarthquakeEvent> = {}): EarthquakeEvent {
   return {
@@ -260,14 +259,5 @@ describe('aggregations, timeline, filtering, and sorting', () => {
       anomalyMap,
     );
     expect(sortedByPlace.map((e) => e.id)).toEqual(['f1', 'f3', 'f2']);
-  });
-});
-
-describe('world map projection', () => {
-  it('projects coordinates cleanly into 360x180 equirectangular bounds', () => {
-    expect(WORLD_LAND_PATHS.length).toBeGreaterThan(10);
-    expect(projectLonLat(0, 0)).toEqual({ x: 180, y: 90 });
-    expect(projectLonLat(-180, 85)).toEqual({ x: 0, y: 5 });
-    expect(projectLonLat(180, -85)).toEqual({ x: 360, y: 175 });
   });
 });
