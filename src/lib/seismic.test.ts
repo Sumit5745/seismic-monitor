@@ -1,0 +1,229 @@
+import { describe, expect, it } from 'vitest';
+import type { EarthquakeEvent } from '../api/types';
+import {
+  extractRegion,
+  formatDepth,
+  formatMagnitude,
+  formatTimeAgo,
+} from './format';
+import {
+  aggregateRegions,
+  buildMagnitudeBuckets,
+  classifySeverity,
+  deriveAlertSummary,
+  detectAnomalies,
+  filterAndSortEvents,
+  haversineDistanceKm,
+} from './seismic';
+
+function makeEvent(overrides: Partial<EarthquakeEvent> = {}): EarthquakeEvent {
+  return {
+    id: 'eq-default',
+    magnitude: 2.1,
+    place: '12 km NW of Cobb, CA',
+    region: 'California',
+    time: 1_700_000_000_000,
+    updated: 1_700_000_010_000,
+    url: 'https://earthquake.usgs.gov/earthquakes/eventpage/eq-default',
+    felt: null,
+    tsunami: false,
+    usgsAlert: null,
+    status: 'automatic',
+    significance: 50,
+    magType: 'ml',
+    longitude: -122.75,
+    latitude: 38.82,
+    depthKm: 4.5,
+    ...overrides,
+  };
+}
+
+describe('classifySeverity', () => {
+  it('maps magnitude ranges to expected severity bands', () => {
+    expect(classifySeverity(null)).toBe('minor');
+    expect(classifySeverity(1.8)).toBe('minor');
+    expect(classifySeverity(3.2)).toBe('light');
+    expect(classifySeverity(4.7)).toBe('moderate');
+    expect(classifySeverity(5.4)).toBe('strong');
+    expect(classifySeverity(6.5)).toBe('major');
+  });
+});
+
+describe('format helpers', () => {
+  it('normalizes US state abbreviations and international places', () => {
+    expect(extractRegion('11 km WNW of Cobb, CA')).toBe('California');
+    expect(extractRegion('49 km NW of Ninilchik, Alaska')).toBe('Alaska');
+    expect(extractRegion('82 km SE of Sarangani, Philippines')).toBe('Philippines');
+    expect(extractRegion('South Sandwich Islands region')).toBe(
+      'South Sandwich Islands region',
+    );
+  });
+
+  it('formats magnitudes, depths, and relative ages deterministically', () => {
+    const base = 1_700_000_000_000;
+    expect(formatMagnitude(null)).toBe('—');
+    expect(formatMagnitude(4.26)).toBe('4.3');
+    expect(formatDepth(3.46)).toBe('3.5 km');
+    expect(formatDepth(48.7)).toBe('49 km');
+    expect(formatTimeAgo(base - 3_000, base)).toBe('just now');
+    expect(formatTimeAgo(base - 15 * 60_000, base)).toBe('15m ago');
+    expect(formatTimeAgo(base - 125 * 60_000, base)).toBe('2h 5m ago');
+  });
+});
+
+describe('detectAnomalies', () => {
+  it('flags strong (M5.0+), shallow (<=10km with M4.0+), and tsunami events', () => {
+    const strongShallow = makeEvent({
+      id: 'strong-shallow',
+      magnitude: 5.3,
+      depthKm: 8.2,
+    });
+    const tsunamiEvent = makeEvent({
+      id: 'tsunami-hit',
+      magnitude: 6.4,
+      depthKm: 25,
+      tsunami: true,
+    });
+    const routine = makeEvent({
+      id: 'routine',
+      magnitude: 1.9,
+      depthKm: 6.0,
+    });
+
+    const result = detectAnomalies([routine, strongShallow, tsunamiEvent]);
+
+    expect(result.anomalyMap['routine']).toBeUndefined();
+    expect(result.anomalyMap['strong-shallow']).toEqual(['strong', 'shallow']);
+    expect(result.anomalyMap['tsunami-hit']).toEqual(['tsunami', 'strong']);
+    expect(result.unusualEvents[0]?.event.id).toBe('tsunami-hit');
+  });
+
+  it('detects spatial-temporal clusters of 4+ events within 50 km and 6h', () => {
+    const t0 = 1_700_000_000_000;
+    const swarm = [
+      makeEvent({ id: 's1', latitude: 38.80, longitude: -122.80, time: t0 }),
+      makeEvent({ id: 's2', latitude: 38.82, longitude: -122.81, time: t0 - 30 * 60_000 }),
+      makeEvent({ id: 's3', latitude: 38.84, longitude: -122.79, time: t0 - 60 * 60_000 }),
+      makeEvent({ id: 's4', latitude: 38.81, longitude: -122.83, time: t0 - 90 * 60_000 }),
+    ];
+    const distant = makeEvent({
+      id: 'far',
+      latitude: 61.0,
+      longitude: -150.0,
+      region: 'Alaska',
+      time: t0,
+    });
+
+    const result = detectAnomalies([...swarm, distant]);
+
+    expect(result.clusters).toHaveLength(1);
+    expect(result.clusters[0]?.count).toBe(4);
+    expect(result.anomalyMap['s1']).toContain('cluster');
+    expect(result.anomalyMap['far']).toBeUndefined();
+  });
+
+  it('does not group events spaced more than 6 hours apart into a cluster', () => {
+    const t0 = 1_700_000_000_000;
+    const spreadOut = [
+      makeEvent({ id: 'd1', time: t0 }),
+      makeEvent({ id: 'd2', time: t0 - 7 * 3_600_000 }),
+      makeEvent({ id: 'd3', time: t0 - 14 * 3_600_000 }),
+      makeEvent({ id: 'd4', time: t0 - 21 * 3_600_000 }),
+    ];
+
+    const result = detectAnomalies(spreadOut);
+    expect(result.clusters).toHaveLength(0);
+  });
+
+  it('computes accurate great-circle distance', () => {
+    const dist = haversineDistanceKm(37.7749, -122.4194, 34.0522, -118.2437);
+    expect(dist).toBeGreaterThan(540);
+    expect(dist).toBeLessThan(570);
+  });
+});
+
+describe('deriveAlertSummary', () => {
+  it('returns critical when a tsunami flag is present', () => {
+    const events = [makeEvent({ id: 't1', magnitude: 5.8, tsunami: true })];
+    const analysis = detectAnomalies(events);
+    const summary = deriveAlertSummary(events, analysis);
+
+    expect(summary.level).toBe('critical');
+    expect(summary.activeCard.level).toBe('critical');
+    expect(summary.allCards).toHaveLength(4);
+  });
+
+  it('escalates to warning for M5.0+ without tsunami or major threshold', () => {
+    const events = [makeEvent({ id: 'w1', magnitude: 5.2, depthKm: 32 })];
+    const analysis = detectAnomalies(events);
+    const summary = deriveAlertSummary(events, analysis);
+
+    expect(summary.level).toBe('warning');
+  });
+
+  it('returns watch for shallow M4.0-4.9 activity and normal for quiet feeds', () => {
+    const shallowMod = [makeEvent({ id: 'sh1', magnitude: 4.3, depthKm: 7 })];
+    const watchSummary = deriveAlertSummary(shallowMod, detectAnomalies(shallowMod));
+    expect(watchSummary.level).toBe('watch');
+
+    const quiet = [makeEvent({ id: 'q1', magnitude: 1.5, depthKm: 12 })];
+    const normalSummary = deriveAlertSummary(quiet, detectAnomalies(quiet));
+    expect(normalSummary.level).toBe('normal');
+  });
+});
+
+describe('aggregations, filtering, and sorting', () => {
+  it('buckets magnitudes and tracks unusual counts per bucket', () => {
+    const events = [
+      makeEvent({ id: 'b1', magnitude: 0.8 }),
+      makeEvent({ id: 'b2', magnitude: 2.4 }),
+      makeEvent({ id: 'b3', magnitude: 4.5, depthKm: 6 }),
+      makeEvent({ id: 'b4', magnitude: 5.6, depthKm: 30 }),
+    ];
+    const { anomalyMap } = detectAnomalies(events);
+    const buckets = buildMagnitudeBuckets(events, anomalyMap);
+
+    expect(buckets.find((b) => b.range === '<1.0')?.count).toBe(1);
+    expect(buckets.find((b) => b.range === '4.0-4.9')?.unusualCount).toBe(1);
+    expect(buckets.find((b) => b.range === '5.0+')?.unusualCount).toBe(1);
+  });
+
+  it('aggregates regions sorted by frequency', () => {
+    const events = [
+      makeEvent({ id: 'r1', region: 'California', magnitude: 2.0 }),
+      makeEvent({ id: 'r2', region: 'California', magnitude: 3.1 }),
+      makeEvent({ id: 'r3', region: 'Alaska', magnitude: 4.2 }),
+    ];
+    const regions = aggregateRegions(events);
+
+    expect(regions[0]?.region).toBe('California');
+    expect(regions[0]?.count).toBe(2);
+    expect(regions[0]?.maxMagnitude).toBe(3.1);
+    expect(regions[1]?.region).toBe('Alaska');
+  });
+
+  it('filters by magnitude, region query, unusual flag, and sorts', () => {
+    const events = [
+      makeEvent({ id: 'f1', magnitude: 1.9, region: 'California', place: 'Cobb, CA', time: 100 }),
+      makeEvent({ id: 'f2', magnitude: 4.4, depthKm: 5, region: 'Japan', place: 'Honshu, Japan', time: 200 }),
+      makeEvent({ id: 'f3', magnitude: 5.1, depthKm: 30, region: 'Chile', place: 'Coquimbo, Chile', time: 300 }),
+    ];
+    const { anomalyMap } = detectAnomalies(events);
+
+    const filtered = filterAndSortEvents(
+      events,
+      { minMagnitude: 4.0, regionQuery: 'japan', onlyUnusual: true },
+      { field: 'magnitude', direction: 'desc' },
+      anomalyMap,
+    );
+    expect(filtered.map((e) => e.id)).toEqual(['f2']);
+
+    const sortedByMag = filterAndSortEvents(
+      events,
+      { minMagnitude: 0, regionQuery: '', onlyUnusual: false },
+      { field: 'magnitude', direction: 'asc' },
+      anomalyMap,
+    );
+    expect(sortedByMag.map((e) => e.id)).toEqual(['f1', 'f2', 'f3']);
+  });
+});
