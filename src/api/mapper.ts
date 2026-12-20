@@ -1,3 +1,4 @@
+import { API_ERROR_CODE, USGS_ALERT_LEVEL } from '../constants';
 import { extractRegion } from '../lib/format';
 import type { EarthquakeEvent, UsgsAlertLevel } from '../types/earthquake';
 import { EarthquakeApiError } from './errors';
@@ -6,13 +7,12 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+const VALID_USGS_ALERTS: ReadonlySet<string> = new Set(
+  Object.values(USGS_ALERT_LEVEL),
+);
+
 function isUsgsAlert(value: unknown): value is UsgsAlertLevel {
-  return (
-    value === 'green' ||
-    value === 'yellow' ||
-    value === 'orange' ||
-    value === 'red'
-  );
+  return typeof value === 'string' && VALID_USGS_ALERTS.has(value);
 }
 
 function normalizeFeature(raw: unknown): EarthquakeEvent | null {
@@ -74,14 +74,14 @@ export function parseUsgsPayload(payload: unknown): {
   if (!isRecord(payload) || payload.type !== 'FeatureCollection') {
     throw new EarthquakeApiError(
       'Unexpected USGS feed format: missing FeatureCollection',
-      'INVALID_PAYLOAD',
+      API_ERROR_CODE.INVALID_PAYLOAD,
     );
   }
 
   if (!Array.isArray(payload.features)) {
     throw new EarthquakeApiError(
       'Unexpected USGS feed format: features array missing',
-      'INVALID_PAYLOAD',
+      API_ERROR_CODE.INVALID_PAYLOAD,
     );
   }
 

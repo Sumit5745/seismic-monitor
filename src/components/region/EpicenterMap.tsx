@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import {
-  MAP_PRESETS,
-  UI_LIMITS,
-  type MapPresetId,
-} from '../../config/seismic';
+import { MAP_PRESETS } from '../../config/seismic';
 import { SEVERITY_THEME } from '../../config/theme';
+import { UI_LIMITS } from '../../constants';
 import { classifySeverity } from '../../lib/anomalies';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../../lib/format';
 import { buildWorldMap } from '../../lib/geo';
-import type { AnomalyReason, EarthquakeEvent } from '../../types/earthquake';
+import type {
+  AnomalyReason,
+  EarthquakeEvent,
+  MapPresetId,
+} from '../../types/earthquake';
 
 interface EpicenterMapProps {
   events: EarthquakeEvent[];

@@ -3,6 +3,7 @@ import {
   ANOMALY_FILTER_OPTIONS,
   MAGNITUDE_FILTER_PRESETS,
 } from '../config/seismic';
+import { ANOMALY_FILTER } from '../constants';
 import { isAnomalyFilter } from '../lib/queries';
 import type { EventFilters } from '../types/earthquake';
 
@@ -24,7 +25,7 @@ export function Filters({
   const isDirty =
     filters.minMagnitude > 0 ||
     filters.regionQuery.trim().length > 0 ||
-    filters.anomalyFilter !== 'all';
+    filters.anomalyFilter !== ANOMALY_FILTER.ALL;
 
   return (
     <section

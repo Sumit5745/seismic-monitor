@@ -4,14 +4,14 @@ import {
   fetchEarthquakes,
   readCachedEarthquakes,
 } from '../api/usgs';
-import { FEED_CONFIG } from '../config/seismic';
-import type { EarthquakeEvent } from '../types/earthquake';
+import { API_ERROR_CODE, FEED_CONFIG, FEED_SOURCE } from '../constants';
+import type { EarthquakeEvent, FeedSource } from '../types/earthquake';
 
 export interface UseEarthquakesResult {
   events: EarthquakeEvent[];
   generatedAt: number | null;
   lastUpdated: number | null;
-  source: 'live' | 'cache' | null;
+  source: FeedSource | null;
   isLoading: boolean;
   isRefreshing: boolean;
   isStale: boolean;
@@ -23,7 +23,7 @@ interface FeedState {
   events: EarthquakeEvent[];
   generatedAt: number | null;
   lastUpdated: number | null;
-  source: 'live' | 'cache' | null;
+  source: FeedSource | null;
 }
 
 function createInitialFeedState(): FeedState {
@@ -40,7 +40,7 @@ function createInitialFeedState(): FeedState {
     events: cached.events,
     generatedAt: cached.generatedAt,
     lastUpdated: cached.fetchedAt,
-    source: 'cache',
+    source: FEED_SOURCE.CACHE,
   };
 }
 
@@ -79,7 +79,10 @@ export function useEarthquakes(): UseEarthquakesResult {
       });
       setError(null);
     } catch (err: unknown) {
-      if (err instanceof EarthquakeApiError && err.code === 'ABORTED') {
+      if (
+        err instanceof EarthquakeApiError &&
+        err.code === API_ERROR_CODE.ABORTED
+      ) {
         return;
       }
       const message =
@@ -115,7 +118,10 @@ export function useEarthquakes(): UseEarthquakesResult {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (err instanceof EarthquakeApiError && err.code === 'ABORTED') {
+        if (
+          err instanceof EarthquakeApiError &&
+          err.code === API_ERROR_CODE.ABORTED
+        ) {
           return;
         }
         const message =

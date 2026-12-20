@@ -1,8 +1,10 @@
+import { MAGNITUDE_BUCKET_DEFS } from '../config/seismic';
 import {
-  ANOMALY_REASON_ORDER,
-  MAGNITUDE_BUCKET_DEFS,
+  ANOMALY_FILTER,
+  SORT_DIRECTION,
+  SORT_FIELD,
   UI_LIMITS,
-} from '../config/seismic';
+} from '../constants';
 import type {
   AnomalyFilter,
   AnomalyReason,
@@ -14,11 +16,12 @@ import type {
   RegionSummary,
 } from '../types/earthquake';
 
+const VALID_ANOMALY_FILTERS: ReadonlySet<string> = new Set(
+  Object.values(ANOMALY_FILTER),
+);
+
 export function isAnomalyFilter(value: string): value is AnomalyFilter {
-  if (value === 'all' || value === 'any') {
-    return true;
-  }
-  return ANOMALY_REASON_ORDER.some((reason) => reason === value);
+  return VALID_ANOMALY_FILTERS.has(value);
 }
 
 export function buildMagnitudeBuckets(
@@ -189,13 +192,13 @@ export function filterAndSortEvents(
         return false;
       }
     }
-    if (filters.anomalyFilter !== 'all') {
+    if (filters.anomalyFilter !== ANOMALY_FILTER.ALL) {
       const reasons = anomalyMap[event.id];
       if (!reasons || reasons.length === 0) {
         return false;
       }
       if (
-        filters.anomalyFilter !== 'any' &&
+        filters.anomalyFilter !== ANOMALY_FILTER.ANY &&
         !reasons.includes(filters.anomalyFilter)
       ) {
         return false;
@@ -211,20 +214,20 @@ export function filterAndSortEvents(
     return true;
   });
 
-  const dir = sort.direction === 'asc' ? 1 : -1;
+  const dir = sort.direction === SORT_DIRECTION.ASC ? 1 : -1;
 
   filtered.sort((a, b) => {
     switch (sort.field) {
-      case 'time':
+      case SORT_FIELD.TIME:
         return (a.time - b.time) * dir;
-      case 'magnitude': {
+      case SORT_FIELD.MAGNITUDE: {
         const magA = a.magnitude ?? -Infinity;
         const magB = b.magnitude ?? -Infinity;
         return (magA - magB) * dir;
       }
-      case 'depth':
+      case SORT_FIELD.DEPTH:
         return (a.depthKm - b.depthKm) * dir;
-      case 'place':
+      case SORT_FIELD.PLACE:
         return a.place.localeCompare(b.place) * dir;
     }
   });

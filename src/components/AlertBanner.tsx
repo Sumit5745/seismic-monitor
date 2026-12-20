@@ -1,5 +1,6 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
-import { ANOMALY_REASON_ORDER, UI_LIMITS } from '../config/seismic';
+import { ANOMALY_REASON_ORDER } from '../config/seismic';
+import { ALERT_LEVEL, ANOMALY_FILTER, UI_LIMITS } from '../constants';
 import { ALERT_LEVEL_THEME, ANOMALY_THEME } from '../config/theme';
 import { formatMagnitude, formatTimeAgo } from '../lib/format';
 import type {
@@ -21,10 +22,10 @@ interface AlertBannerProps {
 }
 
 const LEVEL_ICONS: Record<AlertLevel, typeof Info> = {
-  normal: CheckCircle2,
-  watch: Info,
-  warning: AlertTriangle,
-  critical: AlertOctagon,
+  [ALERT_LEVEL.NORMAL]: CheckCircle2,
+  [ALERT_LEVEL.WATCH]: Info,
+  [ALERT_LEVEL.WARNING]: AlertTriangle,
+  [ALERT_LEVEL.CRITICAL]: AlertOctagon,
 };
 
 export function AlertBanner({
@@ -84,7 +85,7 @@ export function AlertBanner({
                 key={reason}
                 type="button"
                 onClick={() =>
-                  onSelectAnomalyFilter(isSelected ? 'all' : reason)
+                  onSelectAnomalyFilter(isSelected ? ANOMALY_FILTER.ALL : reason)
                 }
                 className={`cursor-pointer rounded border px-2 py-1 text-xs font-medium transition-all duration-150 ${
                   isSelected
@@ -101,15 +102,19 @@ export function AlertBanner({
             <button
               type="button"
               onClick={() =>
-                onSelectAnomalyFilter(anomalyFilter === 'any' ? 'all' : 'any')
+                onSelectAnomalyFilter(
+                  anomalyFilter === ANOMALY_FILTER.ANY
+                    ? ANOMALY_FILTER.ALL
+                    : ANOMALY_FILTER.ANY,
+                )
               }
               className={`shrink-0 cursor-pointer rounded border px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
-                anomalyFilter === 'any'
+                anomalyFilter === ANOMALY_FILTER.ANY
                   ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
                   : 'border-zinc-700/80 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:text-zinc-100'
               }`}
             >
-              {anomalyFilter === 'any'
+              {anomalyFilter === ANOMALY_FILTER.ANY
                 ? 'Showing unusual'
                 : `Isolate ${unusualEvents.length}`}
             </button>

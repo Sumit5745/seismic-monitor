@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_FILTERS, DEFAULT_SORT } from '../config/seismic';
+import { ANOMALY_FILTER, SORT_DIRECTION, SORT_FIELD } from '../constants';
 import { isAnomalyFilter } from '../lib/queries';
 import type {
   EventFilters,
@@ -8,17 +9,17 @@ import type {
   SortField,
 } from '../types/earthquake';
 
+const VALID_SORT_FIELDS: ReadonlySet<string> = new Set(Object.values(SORT_FIELD));
+const VALID_SORT_DIRECTIONS: ReadonlySet<string> = new Set(
+  Object.values(SORT_DIRECTION),
+);
+
 function isSortField(value: string): value is SortField {
-  return (
-    value === 'time' ||
-    value === 'magnitude' ||
-    value === 'depth' ||
-    value === 'place'
-  );
+  return VALID_SORT_FIELDS.has(value);
 }
 
 function isSortDirection(value: string): value is SortDirection {
-  return value === 'asc' || value === 'desc';
+  return VALID_SORT_DIRECTIONS.has(value);
 }
 
 function readParamsFromUrl(): { filters: EventFilters; sort: EventSort } {
@@ -32,7 +33,9 @@ function readParamsFromUrl(): { filters: EventFilters; sort: EventSort } {
     Number.isFinite(rawMag) && rawMag >= 0 && rawMag <= 10 ? rawMag : 0;
   const regionQuery = params.get('q') ?? '';
   const rawAnomaly = params.get('anomaly') ?? '';
-  const anomalyFilter = isAnomalyFilter(rawAnomaly) ? rawAnomaly : 'all';
+  const anomalyFilter = isAnomalyFilter(rawAnomaly)
+    ? rawAnomaly
+    : ANOMALY_FILTER.ALL;
 
   const rawField = params.get('sort') ?? '';
   const rawDir = params.get('dir') ?? '';
@@ -57,7 +60,7 @@ function writeParamsToUrl(filters: EventFilters, sort: EventSort): void {
   if (filters.regionQuery.trim().length > 0) {
     params.set('q', filters.regionQuery);
   }
-  if (filters.anomalyFilter !== 'all') {
+  if (filters.anomalyFilter !== ANOMALY_FILTER.ALL) {
     params.set('anomaly', filters.anomalyFilter);
   }
   if (sort.field !== DEFAULT_SORT.field) {
@@ -105,12 +108,12 @@ export function useDashboardParams() {
     setState((prev) => {
       const nextDirection: SortDirection =
         prev.sort.field === field
-          ? prev.sort.direction === 'desc'
-            ? 'asc'
-            : 'desc'
-          : field === 'place'
-            ? 'asc'
-            : 'desc';
+          ? prev.sort.direction === SORT_DIRECTION.DESC
+            ? SORT_DIRECTION.ASC
+            : SORT_DIRECTION.DESC
+          : field === SORT_FIELD.PLACE
+            ? SORT_DIRECTION.ASC
+            : SORT_DIRECTION.DESC;
       return {
         ...prev,
         sort: { field, direction: nextDirection },

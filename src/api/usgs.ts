@@ -1,11 +1,11 @@
-import { FEED_CONFIG } from '../config/seismic';
+import { API_ERROR_CODE, FEED_CONFIG, FEED_SOURCE } from '../constants';
 import type { EarthquakeFeedResult } from '../types/earthquake';
 import { readCachedEarthquakes, writeCachedEarthquakes } from './cache';
 import { EarthquakeApiError } from './errors';
 import { parseUsgsPayload } from './mapper';
 
 export { readCachedEarthquakes } from './cache';
-export { EarthquakeApiError, type ApiErrorCode } from './errors';
+export { EarthquakeApiError } from './errors';
 export { parseUsgsPayload } from './mapper';
 
 export interface FetchEarthquakesOptions {
@@ -23,7 +23,7 @@ export async function fetchEarthquakes(
     if (cached && Date.now() - cached.fetchedAt < FEED_CONFIG.cacheFreshMs) {
       return {
         ...cached,
-        source: 'cache',
+        source: FEED_SOURCE.CACHE,
       };
     }
   }
@@ -37,7 +37,7 @@ export async function fetchEarthquakes(
 
   if (signal) {
     if (signal.aborted) {
-      throw new EarthquakeApiError('Request aborted', 'ABORTED');
+      throw new EarthquakeApiError('Request aborted', API_ERROR_CODE.ABORTED);
     }
     signal.addEventListener('abort', onParentAbort, { once: true });
   }
@@ -58,7 +58,7 @@ export async function fetchEarthquakes(
     if (!response.ok) {
       throw new EarthquakeApiError(
         `USGS feed returned HTTP ${response.status}`,
-        'HTTP_ERROR',
+        API_ERROR_CODE.HTTP_ERROR,
         response.status,
       );
     }
@@ -74,21 +74,24 @@ export async function fetchEarthquakes(
 
     return {
       ...entry,
-      source: 'live',
+      source: FEED_SOURCE.LIVE,
     };
   } catch (err: unknown) {
     if (err instanceof EarthquakeApiError) {
       throw err;
     }
     if (timedOut) {
-      throw new EarthquakeApiError('USGS request timed out', 'TIMEOUT');
+      throw new EarthquakeApiError(
+        'USGS request timed out',
+        API_ERROR_CODE.TIMEOUT,
+      );
     }
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new EarthquakeApiError('Request aborted', 'ABORTED');
+      throw new EarthquakeApiError('Request aborted', API_ERROR_CODE.ABORTED);
     }
     const message =
       err instanceof Error ? err.message : 'Failed to reach USGS earthquake feed';
-    throw new EarthquakeApiError(message, 'NETWORK');
+    throw new EarthquakeApiError(message, API_ERROR_CODE.NETWORK);
   } finally {
     globalThis.clearTimeout(timeoutId);
     if (signal) {

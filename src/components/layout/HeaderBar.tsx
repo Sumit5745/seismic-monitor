@@ -1,11 +1,12 @@
 import { Radio, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FEED_CONFIG } from '../../config/seismic';
+import { FEED_CONFIG, FEED_SOURCE } from '../../constants';
 import { formatClockTime, formatTimeAgo } from '../../lib/format';
+import type { FeedSource } from '../../types/earthquake';
 
 interface HeaderBarProps {
   lastUpdated: number | null;
-  source: 'live' | 'cache' | null;
+  source: FeedSource | null;
   isStale: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -63,7 +64,7 @@ export function HeaderBar({
               <span className="font-mono-num text-[11px] text-zinc-300">
                 {formatClockTime(lastUpdated)} ({formatTimeAgo(lastUpdated, nowMs)})
               </span>
-              {source === 'cache' && (
+              {source === FEED_SOURCE.CACHE && (
                 <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 uppercase">
                   Cached
                 </span>

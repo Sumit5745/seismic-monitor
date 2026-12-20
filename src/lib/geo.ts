@@ -12,7 +12,9 @@ import type {
   Topology,
 } from 'topojson-specification';
 import rawCountriesAtlas from 'world-atlas/countries-110m.json';
-import { MAP_PRESETS, UI_LIMITS, type MapPresetId } from '../config/seismic';
+import { MAP_PRESETS } from '../config/seismic';
+import { UI_LIMITS } from '../constants';
+import type { MapPresetId } from '../types/earthquake';
 
 type WorldAtlasObjects = Objects & {
   countries: GeometryCollection;

@@ -30,9 +30,13 @@ Scripts:
 USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
        │
        ▼
-  src/types/earthquake.ts         shared domain types
+  src/constants/
+    ├── enums.ts                  as-const enum maps (severity, anomaly, alert, sort, API codes)
+    ├── thresholds.ts             endpoints, timings, thresholds, UI limits, state codes
+    └── index.ts                  constants barrel
+  src/types/earthquake.ts         union types derived directly from src/constants/
   src/config/
-    ├── seismic.ts                single source of truth: thresholds, rules, presets, playbook
+    ├── seismic.ts                rules, bucket definitions, presets, playbook
     └── theme.ts                  severity, anomaly, alert, and chart color tokens
        │
        ▼
@@ -74,6 +78,7 @@ USGS Feed (all_day.geojson / VITE_USGS_FEED_URL)
 
 ## Decisions
 
+- **Constants-driven type system (`src/constants/` -> `src/types/`)**: All enumerated values (`SEVERITY_LEVEL`, `ANOMALY_REASON`, `ALERT_LEVEL`, `SORT_FIELD`, `API_ERROR_CODE`, etc.) are defined once as `as const` objects in `src/constants/enums.ts`, and TypeScript union types in `src/types/earthquake.ts` derive from them directly.
 - **Single source of truth (`src/config/`)**: All thresholds, severity bands, magnitude buckets, filter presets, playbook copy, and theme tokens live in `src/config/seismic.ts` and `src/config/theme.ts`. Updating one threshold updates detection rules, charts, badges, filters, and guidance copy consistently.
 - **URL-synced filter & sort state**: `useDashboardParams` persists active magnitude, search, anomaly, and sort parameters in the query string so views are shareable and survive reloads.
 - **Vendor code-splitting**: `vite.config.ts` isolates `react`, `recharts`/`d3`, and `d3-geo`/`world-atlas` into separate cacheable vendor chunks, keeping the main application chunk near 22 KB gzipped.

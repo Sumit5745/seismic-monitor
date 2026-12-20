@@ -1,7 +1,13 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { UI_LIMITS } from '../config/seismic';
 import { ANOMALY_THEME, SEVERITY_THEME } from '../config/theme';
+import {
+  ANOMALY_REASON,
+  SEVERITY_LEVEL,
+  SORT_DIRECTION,
+  SORT_FIELD,
+  UI_LIMITS,
+} from '../constants';
 import { classifySeverity } from '../lib/anomalies';
 import {
   formatDepth,
@@ -37,7 +43,7 @@ function getAriaSort(
   if (sort.field !== field) {
     return 'none';
   }
-  return sort.direction === 'asc' ? 'ascending' : 'descending';
+  return sort.direction === SORT_DIRECTION.ASC ? 'ascending' : 'descending';
 }
 
 function SortIcon({
@@ -50,7 +56,7 @@ function SortIcon({
   if (currentSort.field !== field) {
     return <ArrowUpDown className="h-3 w-3 text-zinc-600" aria-hidden="true" />;
   }
-  return currentSort.direction === 'asc' ? (
+  return currentSort.direction === SORT_DIRECTION.ASC ? (
     <ArrowUp className="h-3 w-3 text-zinc-200" aria-hidden="true" />
   ) : (
     <ArrowDown className="h-3 w-3 text-zinc-200" aria-hidden="true" />
@@ -183,53 +189,53 @@ export function EventTable({
                 <tr className="border-b border-zinc-800/80 bg-[#0c0c0e] text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
                   <th
                     scope="col"
-                    aria-sort={getAriaSort('magnitude', sort)}
+                    aria-sort={getAriaSort(SORT_FIELD.MAGNITUDE, sort)}
                     className="w-24 px-4 py-2.5"
                   >
                     <button
                       type="button"
                       onClick={() => {
                         setCurrentPage(1);
-                        onSortChange('magnitude');
+                        onSortChange(SORT_FIELD.MAGNITUDE);
                       }}
                       className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                     >
                       Mag
-                      <SortIcon field="magnitude" currentSort={sort} />
+                      <SortIcon field={SORT_FIELD.MAGNITUDE} currentSort={sort} />
                     </button>
                   </th>
                   <th
                     scope="col"
-                    aria-sort={getAriaSort('place', sort)}
+                    aria-sort={getAriaSort(SORT_FIELD.PLACE, sort)}
                     className="px-4 py-2.5"
                   >
                     <button
                       type="button"
                       onClick={() => {
                         setCurrentPage(1);
-                        onSortChange('place');
+                        onSortChange(SORT_FIELD.PLACE);
                       }}
                       className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
                     >
                       Location
-                      <SortIcon field="place" currentSort={sort} />
+                      <SortIcon field={SORT_FIELD.PLACE} currentSort={sort} />
                     </button>
                   </th>
                   <th
                     scope="col"
-                    aria-sort={getAriaSort('depth', sort)}
+                    aria-sort={getAriaSort(SORT_FIELD.DEPTH, sort)}
                     className="w-28 px-4 py-2.5 text-right"
                   >
                     <button
                       type="button"
                       onClick={() => {
                         setCurrentPage(1);
-                        onSortChange('depth');
+                        onSortChange(SORT_FIELD.DEPTH);
                       }}
                       className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Depth
-                      <SortIcon field="depth" currentSort={sort} />
+                      <SortIcon field={SORT_FIELD.DEPTH} currentSort={sort} />
                     </button>
                   </th>
                   <th scope="col" className="w-44 px-4 py-2.5">
@@ -237,19 +243,19 @@ export function EventTable({
                   </th>
                   <th
                     scope="col"
-                    aria-sort={getAriaSort('time', sort)}
+                    aria-sort={getAriaSort(SORT_FIELD.TIME, sort)}
                     className="w-40 px-4 py-2.5 text-right"
                   >
                     <button
                       type="button"
                       onClick={() => {
                         setCurrentPage(1);
-                        onSortChange('time');
+                        onSortChange(SORT_FIELD.TIME);
                       }}
                       className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Time
-                      <SortIcon field="time" currentSort={sort} />
+                      <SortIcon field={SORT_FIELD.TIME} currentSort={sort} />
                     </button>
                   </th>
                   <th scope="col" className="w-20 px-4 py-2.5 text-right">
@@ -264,7 +270,8 @@ export function EventTable({
                   const reasons = anomalyMap[event.id] ?? [];
                   const isUnusual = reasons.length > 0;
                   const isCritical =
-                    reasons.includes('tsunami') || severity === 'major';
+                    reasons.includes(ANOMALY_REASON.TSUNAMI) ||
+                    severity === SEVERITY_LEVEL.MAJOR;
                   const isFocused = focusedEventId === event.id;
 
                   let rowClass =

@@ -1,9 +1,10 @@
 import { Globe2 } from 'lucide-react';
 import { useState } from 'react';
-import { UI_LIMITS, type MapPresetId } from '../config/seismic';
+import { MAP_PRESET_ID, UI_LIMITS } from '../constants';
 import type {
   AnomalyReason,
   EarthquakeEvent,
+  MapPresetId,
   RegionSummary,
 } from '../types/earthquake';
 import { EpicenterMap } from './region/EpicenterMap';
@@ -26,7 +27,7 @@ export function RegionList({
   onSelectRegion,
   onSelectEvent,
 }: RegionListProps) {
-  const [mapPreset, setMapPreset] = useState<MapPresetId>('global');
+  const [mapPreset, setMapPreset] = useState<MapPresetId>(MAP_PRESET_ID.GLOBAL);
   const topRegions = regions.slice(0, UI_LIMITS.topRegionsShown);
   const hasRegionFilter = activeRegionQuery.trim().length > 0;
 

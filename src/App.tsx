@@ -13,6 +13,7 @@ import { HeaderBar } from './components/layout/HeaderBar';
 import { MagnitudeChart } from './components/MagnitudeChart';
 import { RegionList } from './components/RegionList';
 import { StatCards } from './components/StatCards';
+import { ANOMALY_FILTER } from './constants';
 import { useDashboardParams } from './hooks/useDashboardParams';
 import { useEarthquakes } from './hooks/useEarthquakes';
 import {
@@ -99,7 +100,11 @@ export function App() {
 
   const handleFocusFromBanner = useCallback(
     (eventId: string) => {
-      setFilters({ minMagnitude: 0, regionQuery: '', anomalyFilter: 'any' });
+      setFilters({
+        minMagnitude: 0,
+        regionQuery: '',
+        anomalyFilter: ANOMALY_FILTER.ANY,
+      });
       setFocusState((prev) => ({ eventId, trigger: prev.trigger + 1 }));
     },
     [setFilters],

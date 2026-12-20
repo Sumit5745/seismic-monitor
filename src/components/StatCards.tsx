@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, Clock, Gauge } from 'lucide-react';
-import { ANOMALY_THRESHOLDS } from '../config/seismic';
+import { ANOMALY_THRESHOLDS } from '../constants';
 import { SEVERITY_THEME } from '../config/theme';
 import { classifySeverity } from '../lib/anomalies';
 import { formatDepth, formatMagnitude, formatTimeAgo } from '../lib/format';

@@ -1,4 +1,4 @@
-import { US_STATE_ABBREVIATIONS } from '../config/seismic';
+import { US_STATE_ABBREVIATIONS } from '../constants';
 
 export function extractRegion(place: string): string {
   const trimmed = place.trim();

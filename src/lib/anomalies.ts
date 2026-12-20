@@ -1,9 +1,14 @@
 import {
   ALERT_LEVEL_ORDER,
   ALERT_PLAYBOOK,
-  ANOMALY_THRESHOLDS,
   SEVERITY_RULES,
 } from '../config/seismic';
+import {
+  ALERT_LEVEL,
+  ANOMALY_REASON,
+  ANOMALY_THRESHOLDS,
+  SEVERITY_LEVEL,
+} from '../constants';
 import type {
   AlertLevel,
   AlertSummary,
@@ -16,15 +21,15 @@ import type {
 } from '../types/earthquake';
 
 const REASON_WEIGHT: Record<AnomalyReason, number> = {
-  tsunami: 4,
-  strong: 3,
-  shallow: 2,
-  cluster: 1,
+  [ANOMALY_REASON.TSUNAMI]: 4,
+  [ANOMALY_REASON.STRONG]: 3,
+  [ANOMALY_REASON.SHALLOW]: 2,
+  [ANOMALY_REASON.CLUSTER]: 1,
 };
 
 export function classifySeverity(magnitude: number | null): SeverityLevel {
   if (magnitude === null || !Number.isFinite(magnitude)) {
-    return 'minor';
+    return SEVERITY_LEVEL.MINOR;
   }
 
   for (const rule of SEVERITY_RULES) {
@@ -35,7 +40,7 @@ export function classifySeverity(magnitude: number | null): SeverityLevel {
     }
   }
 
-  return 'major';
+  return SEVERITY_LEVEL.MAJOR;
 }
 
 export function haversineDistanceKm(
@@ -118,22 +123,22 @@ function describeAnomalyReasons(
   reasons: AnomalyReason[],
 ): string {
   const labels: string[] = [];
-  if (reasons.includes('tsunami')) {
+  if (reasons.includes(ANOMALY_REASON.TSUNAMI)) {
     labels.push('Tsunami flag active');
   }
-  if (reasons.includes('strong')) {
+  if (reasons.includes(ANOMALY_REASON.STRONG)) {
     const magText =
       event.magnitude !== null
         ? `M${event.magnitude.toFixed(1)}`
         : `M${ANOMALY_THRESHOLDS.strongMagnitude.toFixed(1)}+`;
     labels.push(`Strong event (${magText})`);
   }
-  if (reasons.includes('shallow')) {
+  if (reasons.includes(ANOMALY_REASON.SHALLOW)) {
     labels.push(
       `Shallow depth (${event.depthKm.toFixed(1)} km) with M${ANOMALY_THRESHOLDS.shallowMinMagnitude.toFixed(1)}+`,
     );
   }
-  if (reasons.includes('cluster')) {
+  if (reasons.includes(ANOMALY_REASON.CLUSTER)) {
     labels.push(`Part of localized ${ANOMALY_THRESHOLDS.clusterWindowHours}h swarm`);
   }
   return labels.join(' · ');
@@ -144,37 +149,37 @@ export function detectAnomalies(events: EarthquakeEvent[]): AnomalyAnalysis {
   const anomalyMap: Record<string, AnomalyReason[]> = {};
   const unusualEvents: UnusualEvent[] = [];
   const reasonCounts: Record<AnomalyReason, number> = {
-    tsunami: 0,
-    strong: 0,
-    shallow: 0,
-    cluster: 0,
+    [ANOMALY_REASON.TSUNAMI]: 0,
+    [ANOMALY_REASON.STRONG]: 0,
+    [ANOMALY_REASON.SHALLOW]: 0,
+    [ANOMALY_REASON.CLUSTER]: 0,
   };
 
   for (const event of events) {
     const reasons: AnomalyReason[] = [];
 
     if (event.tsunami) {
-      reasons.push('tsunami');
-      reasonCounts.tsunami += 1;
+      reasons.push(ANOMALY_REASON.TSUNAMI);
+      reasonCounts[ANOMALY_REASON.TSUNAMI] += 1;
     }
     if (
       event.magnitude !== null &&
       event.magnitude >= ANOMALY_THRESHOLDS.strongMagnitude
     ) {
-      reasons.push('strong');
-      reasonCounts.strong += 1;
+      reasons.push(ANOMALY_REASON.STRONG);
+      reasonCounts[ANOMALY_REASON.STRONG] += 1;
     }
     if (
       event.depthKm <= ANOMALY_THRESHOLDS.shallowDepthKm &&
       event.magnitude !== null &&
       event.magnitude >= ANOMALY_THRESHOLDS.shallowMinMagnitude
     ) {
-      reasons.push('shallow');
-      reasonCounts.shallow += 1;
+      reasons.push(ANOMALY_REASON.SHALLOW);
+      reasonCounts[ANOMALY_REASON.SHALLOW] += 1;
     }
     if (clusteredIds.has(event.id)) {
-      reasons.push('cluster');
-      reasonCounts.cluster += 1;
+      reasons.push(ANOMALY_REASON.CLUSTER);
+      reasonCounts[ANOMALY_REASON.CLUSTER] += 1;
     }
 
     if (reasons.length > 0) {
@@ -222,16 +227,16 @@ export function deriveAlertSummary(
   const hasMajor =
     maxMagEvent !== null &&
     (maxMagEvent.magnitude ?? 0) >= ANOMALY_THRESHOLDS.majorMagnitude;
-  const hasStrong = analysis.reasonCounts.strong > 0;
-  const hasShallow = analysis.reasonCounts.shallow > 0;
+  const hasStrong = analysis.reasonCounts[ANOMALY_REASON.STRONG] > 0;
+  const hasShallow = analysis.reasonCounts[ANOMALY_REASON.SHALLOW] > 0;
   const hasCluster = analysis.clusters.length > 0;
 
-  let level: AlertLevel = 'normal';
+  let level: AlertLevel = ALERT_LEVEL.NORMAL;
   let headline = 'Background seismicity within expected range';
-  let rationale = ALERT_PLAYBOOK.normal.trigger;
+  let rationale = ALERT_PLAYBOOK[ALERT_LEVEL.NORMAL].trigger;
 
   if (hasTsunami || hasMajor) {
-    level = 'critical';
+    level = ALERT_LEVEL.CRITICAL;
     headline = hasTsunami
       ? 'Tsunami advisory flag detected in live feed'
       : `Major M${(maxMagEvent?.magnitude ?? ANOMALY_THRESHOLDS.majorMagnitude).toFixed(1)} earthquake recorded`;
@@ -239,12 +244,12 @@ export function deriveAlertSummary(
       ? 'USGS flagged at least one event with an active tsunami indicator. Follow coastal bulletins immediately.'
       : `Strongest rupture in ${maxMagEvent?.place ?? 'active zone'} crosses the M${ANOMALY_THRESHOLDS.majorMagnitude.toFixed(1)} critical threshold.`;
   } else if (hasStrong) {
-    level = 'warning';
-    const strongCount = analysis.reasonCounts.strong;
+    level = ALERT_LEVEL.WARNING;
+    const strongCount = analysis.reasonCounts[ANOMALY_REASON.STRONG];
     headline = `${strongCount} strong earthquake${strongCount > 1 ? 's' : ''} (M${ANOMALY_THRESHOLDS.strongMagnitude.toFixed(1)}+) in the last 24h`;
     rationale = `Peak event at M${(maxMagEvent?.magnitude ?? ANOMALY_THRESHOLDS.strongMagnitude).toFixed(1)} near ${maxMagEvent?.place ?? 'unknown location'}.`;
   } else if (hasShallow || hasCluster) {
-    level = 'watch';
+    level = ALERT_LEVEL.WATCH;
     const parts: string[] = [];
     if (hasCluster) {
       parts.push(

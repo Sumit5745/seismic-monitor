@@ -10,7 +10,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { ANOMALY_THRESHOLDS } from '../../config/seismic';
+import { ANOMALY_THRESHOLDS } from '../../constants';
 import { CHART_COLORS, SEVERITY_THEME } from '../../config/theme';
 import { classifySeverity } from '../../lib/anomalies';
 import { formatDepth, formatMagnitude } from '../../lib/format';

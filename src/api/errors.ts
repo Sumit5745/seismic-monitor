@@ -1,9 +1,4 @@
-export type ApiErrorCode =
-  | 'ABORTED'
-  | 'TIMEOUT'
-  | 'HTTP_ERROR'
-  | 'NETWORK'
-  | 'INVALID_PAYLOAD';
+import type { ApiErrorCode } from '../types/earthquake';
 
 export class EarthquakeApiError extends Error {
   readonly code: ApiErrorCode;

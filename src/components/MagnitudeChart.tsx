@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import {
-  ANOMALY_THRESHOLDS,
-  SEVERITY_LEGEND_ORDER,
-} from '../config/seismic';
+import { SEVERITY_LEGEND_ORDER } from '../config/seismic';
 import { SEVERITY_THEME } from '../config/theme';
+import { ANOMALY_THRESHOLDS, CHART_VIEW } from '../constants';
 import type {
   AnomalyReason,
+  ChartView,
   EarthquakeEvent,
   HourlyActivityPoint,
   MagnitudeBucket,
@@ -22,21 +21,25 @@ interface MagnitudeChartProps {
   onSelectEvent: (eventId: string) => void;
 }
 
-type ChartView = 'magnitude' | 'timeline' | 'depth';
+const CHART_TABS: ReadonlyArray<{ id: ChartView; label: string }> = [
+  { id: CHART_VIEW.MAGNITUDE, label: 'Magnitude' },
+  { id: CHART_VIEW.TIMELINE, label: '24h' },
+  { id: CHART_VIEW.DEPTH, label: 'Depth' },
+];
 
 const VIEW_DESCRIPTIONS: Record<
   ChartView,
   { title: string; subtitle: (total: number) => string }
 > = {
-  magnitude: {
+  [CHART_VIEW.MAGNITUDE]: {
     title: 'Magnitude Distribution',
     subtitle: (total) => `${total} matching events across severity bands`,
   },
-  timeline: {
+  [CHART_VIEW.TIMELINE]: {
     title: '24h Activity Cadence',
     subtitle: () => 'Hourly seismic baseline with anomaly bursts',
   },
-  depth: {
+  [CHART_VIEW.DEPTH]: {
     title: 'Depth vs. Magnitude',
     subtitle: () =>
       `Shallow zone (≤ ${ANOMALY_THRESHOLDS.shallowDepthKm} km) shaded · click point to inspect`,
@@ -50,7 +53,7 @@ export function MagnitudeChart({
   anomalyMap,
   onSelectEvent,
 }: MagnitudeChartProps) {
-  const [view, setView] = useState<ChartView>('magnitude');
+  const [view, setView] = useState<ChartView>(CHART_VIEW.MAGNITUDE);
   const totalEvents = events.length;
   const viewMeta = VIEW_DESCRIPTIONS[view];
 
@@ -75,26 +78,20 @@ export function MagnitudeChart({
             role="tablist"
             aria-label="Chart view"
           >
-            {(
-              [
-                ['magnitude', 'Magnitude'],
-                ['timeline', '24h'],
-                ['depth', 'Depth'],
-              ] as const
-            ).map(([key, label]) => (
+            {CHART_TABS.map((tab) => (
               <button
-                key={key}
+                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={view === key}
-                onClick={() => setView(key)}
+                aria-selected={view === tab.id}
+                onClick={() => setView(tab.id)}
                 className={`cursor-pointer rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150 ${
-                  view === key
+                  view === tab.id
                     ? 'bg-zinc-800 text-zinc-100'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                {label}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -105,9 +102,9 @@ export function MagnitudeChart({
             <div className="flex h-full items-center justify-center rounded border border-dashed border-zinc-800 text-xs text-zinc-500">
               No events in current filter window
             </div>
-          ) : view === 'magnitude' ? (
+          ) : view === CHART_VIEW.MAGNITUDE ? (
             <MagnitudeBarView buckets={buckets} totalEvents={totalEvents} />
-          ) : view === 'timeline' ? (
+          ) : view === CHART_VIEW.TIMELINE ? (
             <TimelineChartView timeline={timeline} />
           ) : (
             <DepthScatterView
@@ -120,7 +117,7 @@ export function MagnitudeChart({
       </div>
 
       <div className="mt-3 flex min-h-[24px] flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-[11px] text-zinc-500">
-        {view === 'timeline' ? (
+        {view === CHART_VIEW.TIMELINE ? (
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-sky-500" />

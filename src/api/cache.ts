@@ -1,4 +1,4 @@
-import { FEED_CONFIG } from '../config/seismic';
+import { FEED_CONFIG } from '../constants';
 import type { EarthquakeEvent } from '../types/earthquake';
 import { isRecord } from './mapper';
 

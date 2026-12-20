@@ -1,8 +1,35 @@
-export type UsgsAlertLevel = 'green' | 'yellow' | 'orange' | 'red';
+import type {
+  ALERT_LEVEL,
+  ANOMALY_FILTER,
+  ANOMALY_REASON,
+  API_ERROR_CODE,
+  CHART_VIEW,
+  FEED_SOURCE,
+  MAP_PRESET_ID,
+  SEVERITY_LEVEL,
+  SORT_DIRECTION,
+  SORT_FIELD,
+  USGS_ALERT_LEVEL,
+} from '../constants';
 
-export type SeverityLevel = 'minor' | 'light' | 'moderate' | 'strong' | 'major';
-export type AnomalyReason = 'strong' | 'shallow' | 'cluster' | 'tsunami';
-export type AlertLevel = 'normal' | 'watch' | 'warning' | 'critical';
+export type UsgsAlertLevel =
+  (typeof USGS_ALERT_LEVEL)[keyof typeof USGS_ALERT_LEVEL];
+export type SeverityLevel =
+  (typeof SEVERITY_LEVEL)[keyof typeof SEVERITY_LEVEL];
+export type AnomalyReason =
+  (typeof ANOMALY_REASON)[keyof typeof ANOMALY_REASON];
+export type AlertLevel = (typeof ALERT_LEVEL)[keyof typeof ALERT_LEVEL];
+export type FeedSource = (typeof FEED_SOURCE)[keyof typeof FEED_SOURCE];
+export type SortField = (typeof SORT_FIELD)[keyof typeof SORT_FIELD];
+export type SortDirection =
+  (typeof SORT_DIRECTION)[keyof typeof SORT_DIRECTION];
+export type AnomalyFilter =
+  (typeof ANOMALY_FILTER)[keyof typeof ANOMALY_FILTER];
+export type MapPresetId =
+  (typeof MAP_PRESET_ID)[keyof typeof MAP_PRESET_ID];
+export type ChartView = (typeof CHART_VIEW)[keyof typeof CHART_VIEW];
+export type ApiErrorCode =
+  (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
 export interface EarthquakeEvent {
   id: string;
@@ -27,7 +54,7 @@ export interface EarthquakeFeedResult {
   events: EarthquakeEvent[];
   generatedAt: number;
   fetchedAt: number;
-  source: 'live' | 'cache';
+  source: FeedSource;
 }
 
 export interface UnusualEvent {
@@ -96,10 +123,6 @@ export interface RegionSummary {
   centroidLat: number;
   centroidLon: number;
 }
-
-export type SortField = 'time' | 'magnitude' | 'depth' | 'place';
-export type SortDirection = 'asc' | 'desc';
-export type AnomalyFilter = 'all' | 'any' | AnomalyReason;
 
 export interface EventFilters {
   minMagnitude: number;
