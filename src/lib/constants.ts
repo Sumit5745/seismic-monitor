@@ -24,7 +24,7 @@ export const ANOMALY_THRESHOLDS = {
 export const UI_LIMITS = {
   tablePageSize: 25,
   topBannerAnomalies: 4,
-  topRegionsShown: 6,
+  topRegionsShown: 5,
   timelineHours: 24,
 } as const;
 

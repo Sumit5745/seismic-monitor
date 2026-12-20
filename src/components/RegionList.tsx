@@ -16,7 +16,7 @@ interface RegionListProps {
 }
 
 const SVG_WIDTH = 360;
-const SVG_HEIGHT = 160;
+const SVG_HEIGHT = 150;
 
 function projectLonLat(lon: number, lat: number): { x: number; y: number } {
   const clampedLon = Math.max(-180, Math.min(180, lon));
@@ -42,150 +42,167 @@ export function RegionList({
   return (
     <section
       aria-label="Regional breakdown"
-      className="flex h-full flex-col rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
+      className="flex h-full flex-col justify-between rounded-lg border border-zinc-800/90 bg-[#111114] p-4"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-            Regional Breakdown
-          </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            Coordinate scatter and top seismic zones (click to filter)
-          </p>
+      <div>
+        <div className="flex min-h-[2.5rem] items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+              Regional Breakdown
+            </h2>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Coordinate scatter and top seismic zones (click to filter)
+            </p>
+          </div>
+          <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
         </div>
-        <Globe2 className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
-      </div>
 
-      <div className="mt-3 overflow-hidden rounded-md border border-zinc-800/80 bg-[#09090b] p-2">
-        <svg
-          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-          className="h-36 w-full"
-          role="img"
-          aria-label="Equirectangular epicenter scatter plot"
-        >
-          <line x1="0" y1="80" x2={SVG_WIDTH} y2="80" stroke="#27272a" strokeWidth="0.6" />
-          <line x1="180" y1="0" x2="180" y2={SVG_HEIGHT} stroke="#27272a" strokeWidth="0.6" />
-          <line x1="0" y1="40" x2={SVG_WIDTH} y2="40" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="0" y1="120" x2={SVG_WIDTH} y2="120" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="90" y1="0" x2="90" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
-          <line x1="270" y1="0" x2="270" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+        <div className="mt-4 overflow-hidden rounded-md border border-zinc-800/80 bg-[#09090b] p-2">
+          <svg
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            className="h-[132px] w-full"
+            role="img"
+            aria-label="Equirectangular epicenter scatter plot"
+          >
+            <line x1="0" y1="75" x2={SVG_WIDTH} y2="75" stroke="#27272a" strokeWidth="0.6" />
+            <line x1="180" y1="0" x2="180" y2={SVG_HEIGHT} stroke="#27272a" strokeWidth="0.6" />
+            <line x1="0" y1="37.5" x2={SVG_WIDTH} y2="37.5" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+            <line x1="0" y1="112.5" x2={SVG_WIDTH} y2="112.5" stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+            <line x1="90" y1="0" x2="90" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
+            <line x1="270" y1="0" x2="270" y2={SVG_HEIGHT} stroke="#18181b" strokeWidth="0.5" strokeDasharray="2 2" />
 
-          {events.map((event) => {
-            const { x, y } = projectLonLat(event.longitude, event.latitude);
-            const isUnusual = Boolean(anomalyMap[event.id]?.length);
-            const isHovered = hoveredEvent?.id === event.id;
-            const severity = classifySeverity(event.magnitude);
-            const color = SEVERITY_THEME[severity].hex;
-            const mag = event.magnitude ?? 1;
-            const radius = Math.max(1.6, Math.min(6.2, mag * 0.95));
+            {events.map((event) => {
+              const { x, y } = projectLonLat(event.longitude, event.latitude);
+              const isUnusual = Boolean(anomalyMap[event.id]?.length);
+              const isHovered = hoveredEvent?.id === event.id;
+              const severity = classifySeverity(event.magnitude);
+              const color = SEVERITY_THEME[severity].hex;
+              const mag = event.magnitude ?? 1;
+              const radius = Math.max(1.6, Math.min(6.2, mag * 0.95));
 
-            return (
-              <g key={event.id}>
-                {isUnusual && (
+              return (
+                <g key={event.id}>
+                  {isUnusual && (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={radius + 2}
+                      fill="none"
+                      stroke={color}
+                      strokeOpacity={0.35}
+                      strokeWidth={0.7}
+                    />
+                  )}
                   <circle
                     cx={x}
                     cy={y}
-                    r={radius + 2}
-                    fill="none"
-                    stroke={color}
-                    strokeOpacity={0.35}
-                    strokeWidth={0.7}
-                  />
-                )}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={isHovered ? radius + 1.2 : radius}
-                  fill={color}
-                  fillOpacity={isUnusual || isHovered ? 0.95 : 0.6}
-                  stroke={isHovered ? '#ffffff' : isUnusual ? '#f4f4f5' : 'none'}
-                  strokeWidth={isHovered ? 0.85 : isUnusual ? 0.5 : 0}
-                  className="cursor-pointer transition-all duration-150"
-                  onMouseEnter={() => setHoveredEvent(event)}
-                  onMouseLeave={() => setHoveredEvent(null)}
-                  onClick={() => onSelectEvent(event.id)}
-                >
-                  <title>
-                    {`M${formatMagnitude(event.magnitude)} · ${event.place}`}
-                  </title>
-                </circle>
-              </g>
-            );
-          })}
-        </svg>
+                    r={isHovered ? radius + 1.2 : radius}
+                    fill={color}
+                    fillOpacity={isUnusual || isHovered ? 0.95 : 0.6}
+                    stroke={isHovered ? '#ffffff' : isUnusual ? '#f4f4f5' : 'none'}
+                    strokeWidth={isHovered ? 0.85 : isUnusual ? 0.5 : 0}
+                    className="cursor-pointer transition-all duration-150"
+                    onMouseEnter={() => setHoveredEvent(event)}
+                    onMouseLeave={() => setHoveredEvent(null)}
+                    onClick={() => onSelectEvent(event.id)}
+                  >
+                    <title>
+                      {`M${formatMagnitude(event.magnitude)} · ${event.place}`}
+                    </title>
+                  </circle>
+                </g>
+              );
+            })}
+          </svg>
 
-        <div className="mt-1.5 flex min-h-[18px] items-center justify-between border-t border-zinc-800/80 pt-1 text-[11px] text-zinc-500">
-          {hoveredEvent ? (
-            <div className="flex items-center gap-2 truncate">
-              <span className="font-mono-num font-semibold text-zinc-100">
-                M {formatMagnitude(hoveredEvent.magnitude)}
-              </span>
-              <span className="truncate text-zinc-300">{hoveredEvent.place}</span>
-              <span className="font-mono-num shrink-0">
-                {formatDepth(hoveredEvent.depthKm)} · {formatTimeAgo(hoveredEvent.time)}
-              </span>
+          <div className="mt-1.5 flex min-h-[18px] items-center justify-between border-t border-zinc-800/80 pt-1 text-[11px] text-zinc-500">
+            {hoveredEvent ? (
+              <div className="flex items-center gap-2 truncate">
+                <span className="font-mono-num font-semibold text-zinc-100">
+                  M {formatMagnitude(hoveredEvent.magnitude)}
+                </span>
+                <span className="truncate text-zinc-300">{hoveredEvent.place}</span>
+                <span className="font-mono-num shrink-0">
+                  {formatDepth(hoveredEvent.depthKm)} · {formatTimeAgo(hoveredEvent.time)}
+                </span>
+              </div>
+            ) : (
+              <>
+                <span>180°W – 180°E</span>
+                <span>Halo = flagged anomaly</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-2.5 space-y-1">
+          {topRegions.length === 0 ? (
+            <div className="flex h-24 items-center justify-center text-xs text-zinc-500">
+              No regions match current filters
             </div>
           ) : (
-            <>
-              <span>180°W – 180°E</span>
-              <span>Halo = flagged anomaly</span>
-            </>
+            topRegions.map((item) => {
+              const isSelected =
+                normalizedQuery.length > 0 &&
+                item.region.toLowerCase() === normalizedQuery;
+              const maxSeverity = classifySeverity(item.maxMagnitude);
+              const severityTheme = SEVERITY_THEME[maxSeverity];
+
+              return (
+                <button
+                  key={item.region}
+                  type="button"
+                  onClick={() => onSelectRegion(isSelected ? '' : item.region)}
+                  className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-md border px-2 py-1 text-left transition-all duration-150 ${
+                    isSelected
+                      ? 'border-sky-500/50 bg-sky-500/10'
+                      : 'border-transparent hover:border-zinc-800 hover:bg-zinc-900/70'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-medium text-zinc-200 group-hover:text-white">
+                        {item.region}
+                      </span>
+                      <span className="font-mono-num shrink-0 text-[11px] text-zinc-400">
+                        {item.count} ({item.sharePct.toFixed(0)}%) ·{' '}
+                        <span className={severityTheme.textClass}>
+                          M{formatMagnitude(item.maxMagnitude)}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-zinc-800/90">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.max(4, item.sharePct)}%`,
+                          backgroundColor:
+                            item.unusualCount > 0
+                              ? CHART_COLORS.unusualBar
+                              : severityTheme.hex,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </button>
+              );
+            })
           )}
         </div>
       </div>
 
-      <div className="mt-3 flex-1 space-y-1">
-        {topRegions.length === 0 ? (
-          <div className="flex h-28 items-center justify-center text-xs text-zinc-500">
-            No regions match current filters
-          </div>
-        ) : (
-          topRegions.map((item) => {
-            const isSelected =
-              normalizedQuery.length > 0 &&
-              item.region.toLowerCase() === normalizedQuery;
-            const maxSeverity = classifySeverity(item.maxMagnitude);
-            const severityTheme = SEVERITY_THEME[maxSeverity];
-
-            return (
-              <button
-                key={item.region}
-                type="button"
-                onClick={() => onSelectRegion(isSelected ? '' : item.region)}
-                className={`group flex w-full cursor-pointer items-center justify-between gap-3 rounded-md border px-2 py-1.5 text-left transition-all duration-150 ${
-                  isSelected
-                    ? 'border-sky-500/50 bg-sky-500/10'
-                    : 'border-transparent hover:border-zinc-800 hover:bg-zinc-900/70'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-zinc-200 group-hover:text-white">
-                      {item.region}
-                    </span>
-                    <span className="font-mono-num shrink-0 text-[11px] text-zinc-400">
-                      {item.count} ({item.sharePct.toFixed(0)}%) ·{' '}
-                      <span className={severityTheme.textClass}>
-                        M{formatMagnitude(item.maxMagnitude)}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-zinc-800/90">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${Math.max(4, item.sharePct)}%`,
-                        backgroundColor:
-                          item.unusualCount > 0
-                            ? CHART_COLORS.unusualBar
-                            : severityTheme.hex,
-                      }}
-                    />
-                  </div>
-                </div>
-              </button>
-            );
-          })
+      <div className="mt-3 flex min-h-[24px] items-center justify-between border-t border-zinc-800/80 pt-2.5 text-[11px] text-zinc-500">
+        <span>
+          Top {topRegions.length} of {regions.length} active regions
+        </span>
+        {normalizedQuery && (
+          <button
+            type="button"
+            onClick={() => onSelectRegion('')}
+            className="cursor-pointer font-medium text-sky-400 hover:text-sky-300"
+          >
+            Clear region filter
+          </button>
         )}
       </div>
     </section>

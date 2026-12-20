@@ -46,7 +46,7 @@ export function Filters({
       aria-label="Filter seismic events"
       className="flex flex-col gap-3 rounded-lg border border-zinc-800/90 bg-[#111114] p-3.5 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
@@ -60,12 +60,12 @@ export function Filters({
             }
             placeholder="Filter by region or place..."
             aria-label="Search region or place"
-            className="w-full rounded-md border border-zinc-800 bg-[#09090b] py-1.5 pr-3 pl-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
+            className="h-8 w-full rounded-md border border-zinc-800 bg-[#09090b] pr-3 pl-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
           />
         </div>
 
         <div
-          className="inline-flex items-center rounded-md border border-zinc-800 bg-[#09090b] p-0.5"
+          className="inline-flex h-8 items-center rounded-md border border-zinc-800 bg-[#09090b] p-0.5"
           role="group"
           aria-label="Minimum magnitude"
         >
@@ -78,7 +78,7 @@ export function Filters({
                 onClick={() =>
                   onChange({ ...filters, minMagnitude: preset.value })
                 }
-                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
+                className={`h-full cursor-pointer rounded px-2.5 text-xs font-medium transition-colors duration-150 ${
                   active
                     ? 'bg-zinc-800 text-zinc-100'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -98,7 +98,7 @@ export function Filters({
               onChange({ ...filters, anomalyFilter: e.target.value });
             }
           }}
-          className="cursor-pointer rounded-md border border-zinc-800 bg-[#09090b] px-2.5 py-1.5 text-xs font-medium text-zinc-200 focus:border-zinc-600 focus:outline-none"
+          className="h-8 cursor-pointer rounded-md border border-zinc-800 bg-[#09090b] px-2.5 text-xs font-medium text-zinc-200 focus:border-zinc-600 focus:outline-none"
         >
           {ANOMALY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -108,7 +108,7 @@ export function Filters({
         </select>
       </div>
 
-      <div className="flex items-center justify-between gap-3 lg:justify-end">
+      <div className="flex h-8 items-center justify-between gap-3 lg:justify-end">
         <span className="font-mono-num text-xs text-zinc-500">
           {matchedCount} / {totalCount}
         </span>
@@ -117,7 +117,7 @@ export function Filters({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset

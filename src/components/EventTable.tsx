@@ -159,7 +159,7 @@ export function EventTable({
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-zinc-800/80 bg-[#0c0c0e] text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
-                  <th className="px-4 py-2.5">
+                  <th className="w-24 px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => onSortChange('magnitude')}
@@ -179,28 +179,28 @@ export function EventTable({
                       <SortIcon field="place" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="px-4 py-2.5">
+                  <th className="w-28 px-4 py-2.5 text-right">
                     <button
                       type="button"
                       onClick={() => onSortChange('depth')}
-                      className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
+                      className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Depth
                       <SortIcon field="depth" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="px-4 py-2.5">Flags</th>
-                  <th className="px-4 py-2.5">
+                  <th className="w-44 px-4 py-2.5">Flags</th>
+                  <th className="w-40 px-4 py-2.5 text-right">
                     <button
                       type="button"
                       onClick={() => onSortChange('time')}
-                      className="inline-flex cursor-pointer items-center gap-1.5 hover:text-zinc-200"
+                      className="inline-flex cursor-pointer items-center justify-end gap-1.5 hover:text-zinc-200"
                     >
                       Time
                       <SortIcon field="time" currentSort={sort} />
                     </button>
                   </th>
-                  <th className="px-4 py-2.5 text-right">USGS</th>
+                  <th className="w-20 px-4 py-2.5 text-right">USGS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
@@ -255,7 +255,7 @@ export function EventTable({
                           {event.longitude.toFixed(2)}
                         </div>
                       </td>
-                      <td className="font-mono-num px-4 py-2.5 text-xs whitespace-nowrap text-zinc-300">
+                      <td className="font-mono-num px-4 py-2.5 text-right text-xs whitespace-nowrap text-zinc-300">
                         {formatDepth(event.depthKm)}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
@@ -277,7 +277,7 @@ export function EventTable({
                           <span className="text-xs text-zinc-600">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
                         <div className="font-mono-num text-xs text-zinc-200">
                           {formatTimeAgo(event.time)}
                         </div>

@@ -27,13 +27,13 @@ export function ActionCards({ activeLevel, cards }: ActionCardsProps) {
           return (
             <article
               key={card.level}
-              className={`rounded-lg border p-4 transition-all duration-150 ${
+              className={`flex flex-col rounded-lg border p-4 transition-all duration-150 ${
                 isActive
                   ? theme.activeCard
                   : 'border-zinc-800/80 bg-[#111114] opacity-75 hover:opacity-100'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex min-h-[22px] items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
                     className={`h-2 w-2 rounded-full ${theme.dot}`}
@@ -53,11 +53,11 @@ export function ActionCards({ activeLevel, cards }: ActionCardsProps) {
               <h3 className="mt-2 text-sm font-medium text-zinc-100">
                 {card.title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              <p className="mt-1 min-h-[2.25rem] text-xs leading-relaxed text-zinc-500">
                 {card.trigger}
               </p>
 
-              <ul className="mt-3 space-y-1.5 border-t border-zinc-800/80 pt-3">
+              <ul className="mt-3 flex-1 space-y-1.5 border-t border-zinc-800/80 pt-3">
                 {card.actions.map((step) => (
                   <li
                     key={step}

@@ -156,9 +156,9 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {lastUpdated !== null && (
-              <div className="flex items-center gap-2 rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs">
+              <div className="flex h-8 items-center gap-2 rounded-md border border-zinc-800 bg-[#111114] px-2.5 text-xs">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     isStale ? 'bg-amber-400' : 'bg-emerald-400'
@@ -185,7 +185,7 @@ export function App() {
               type="button"
               onClick={refresh}
               disabled={isRefreshing}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111114] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111114] px-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`}
